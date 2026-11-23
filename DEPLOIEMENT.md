@@ -150,4 +150,3 @@ La suite (fiche Play Store, déclarations, testeurs) suit les sections 6 et 7 de
 - **Le disque** du serveur : `df -h`.
 - **Les journaux :** `docker compose -f docker-compose.prod.yml --env-file .env.prod logs --since 1h`.
 - **La disponibilité :** une alerte gratuite est possible (ex. un service de surveillance qui appelle `https://app.yakafarm.fr/api/health` toutes les 5 minutes).
-- **Les polices Satoshi et Boska** sont chargées depuis Fontshare. Hors ligne, l'appli utilise une police de secours. Pour les intégrer au site, voir la licence Fontshare.

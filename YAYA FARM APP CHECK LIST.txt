@@ -77,7 +77,7 @@ PWA et hors ligne
 [?] Chiffrement des données locales (prévu par l'architecture si le pilote le confirme)
 [x] Expiration de l'accès hors ligne (7 jours, rappel au 5e jour)
 [ ] Vérifier le score PWA avec Lighthouse (installable, hors ligne OK)
-[ ] Intégrer les polices Satoshi/Boska au site (aujourd'hui chargées depuis Fontshare : police de secours hors ligne)
+[x] Polices Satoshi et Boska intégrées au site (affichées hors ligne, aucune ressource externe, CSP resserrée)
 
 Qualité et sécurité
 [x] Tests automatiques : 81 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
