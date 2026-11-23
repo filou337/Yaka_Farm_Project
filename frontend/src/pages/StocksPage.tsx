@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, can, MOVEMENT_LABELS, type Currency, type StockMovement, type StockState } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { formatDate, formatMoney, formatQty, parseDecimal, today } from '../format'
 import { useReferentials } from '../useReferentials'
 
@@ -26,18 +26,20 @@ export function StocksPage() {
   const moveId = useRef(crypto.randomUUID())
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const [s, m] = await Promise.all([api.stocks(), api.movements()])
-      setState(s)
-      setMoves(m)
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
-    }
-  }, [])
+  const load = useCallback(
+    () =>
+      Promise.all([api.stocks(), api.movements()]).then(
+        ([s, m]) => {
+          setState(s)
+          setMoves(m)
+        },
+        (e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'),
+      ),
+    [],
+  )
 
   useEffect(() => {
-    void load()
+    load()
   }, [load])
 
   if (!me) return null

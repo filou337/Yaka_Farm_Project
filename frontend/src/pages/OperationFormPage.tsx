@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationType } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { db, type OutboxEntry } from '../offline/db'
 import { discard, queueOperation } from '../offline/sync'
 import { convertHint, formatMoney, parseDecimal, today } from '../format'
@@ -87,11 +87,10 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
   }, [id, local])
 
   const accounts = refs.accounts.filter((a) => a.active || a.id === accountId)
-  useEffect(() => {
-    if (!accountId && accounts.length === 1) setAccountId(accounts[0].id)
-  }, [accounts, accountId])
+  // Une seule caisse disponible : elle est choisie d'office.
+  const selectedAccountId = accountId || (accounts.length === 1 ? accounts[0].id : '')
 
-  const account = refs.accounts.find((a) => a.id === accountId)
+  const account = refs.accounts.find((a) => a.id === selectedAccountId)
   const currency = account?.currency ?? 'EUR'
 
   // Aperçu du total (affichage seulement ; le serveur recalcule et arrondit).
@@ -110,7 +109,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
   }
 
   function buildInput(): OperationInput | string {
-    if (!accountId) return 'Choisissez la caisse ou le compte.'
+    if (!selectedAccountId) return 'Choisissez la caisse ou le compte.'
     if (type === 'SALE' && !locationId) return 'Choisissez le lieu de stockage d’où sortent les produits.'
     const out = []
     for (const [i, l] of lines.entries()) {
@@ -126,7 +125,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
       type,
       op_date: opDate,
       paid_on: paidOn || null,
-      account_id: accountId,
+      account_id: selectedAccountId,
       activity_id: activityId || null,
       location_id: locationId || null,
       category: type === 'PURCHASE' ? category || null : null,
@@ -215,7 +214,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
         </label>
         <label className="field">
           {isSale ? 'Encaissé dans' : 'Payé depuis'}
-          <select required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <select required value={selectedAccountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">Choisir…</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>

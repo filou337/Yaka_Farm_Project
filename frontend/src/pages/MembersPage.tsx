@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, can, PROFILE_LABELS, type Member, type MemberCreated, type Profile } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 
 export function MembersPage() {
   const { me } = useAuth()

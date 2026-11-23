@@ -1,25 +1,46 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError, isNetworkError, type Me } from './api'
+import { AuthContext } from './authContext'
 import { getKV, pendingCount, rememberIdentity, wipeLocalData, type OfflineIdentity } from './offline/db'
 import { startAutoSync } from './offline/sync'
 
-interface AuthState {
-  me: Me | null
-  loading: boolean
-  /** Identité reprise de l'appareil, faute de réseau (pas de vérification serveur en cours). */
-  offline: boolean
-  /** Dernière vérification en ligne, pour la règle des 7 jours. */
-  verifiedAt: Date | null
-  /** Message affiché sur l'écran de connexion (ex. accès hors ligne expiré). */
-  notice: string
-  login: (email: string, password: string, personalDevice: boolean) => Promise<void>
-  /** Renvoie false si des saisies non envoyées empêchent la déconnexion sans confirmation. */
-  logout: (force?: boolean) => Promise<boolean>
-  refresh: () => Promise<void>
+const DAY = 24 * 3600 * 1000
+
+/** Résultat de la vérification d'identité, appliqué ensuite à l'état React. */
+type Identity =
+  | { kind: 'online'; me: Me }
+  | { kind: 'offline'; me: Me; verifiedAt: Date }
+  | { kind: 'none'; notice: string }
+
+/** Mémorise l'identité (appareil personnel) ou efface tout (appareil partagé). */
+async function persist(me: Me): Promise<void> {
+  if (me.personal_device) await rememberIdentity(me)
+  else await wipeLocalData()
 }
 
-const AuthContext = createContext<AuthState | null>(null)
-const DAY = 24 * 3600 * 1000
+/** Vérifie la session en ligne ; sans réseau, reprend l'identité de l'appareil (7 jours au plus). */
+async function resolveIdentity(): Promise<Identity> {
+  try {
+    const me = await api.me()
+    await persist(me)
+    return { kind: 'online', me }
+  } catch (e) {
+    if (!isNetworkError(e)) {
+      if (!(e instanceof ApiError) || e.status !== 401) console.error(e)
+      return { kind: 'none', notice: '' }
+    }
+    const cached = await getKV<OfflineIdentity>('identity')
+    if (!cached) return { kind: 'none', notice: '' }
+    const verifiedAt = new Date(cached.verifiedAt)
+    if (Date.now() - verifiedAt.getTime() > cached.me.offline_days * DAY) {
+      return {
+        kind: 'none',
+        notice: 'L’accès hors ligne a expiré. Connectez-vous à Internet pour continuer ; vos saisies en attente sont conservées.',
+      }
+    }
+    return { kind: 'offline', me: cached.me, verifiedAt }
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null)
@@ -28,45 +49,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [verifiedAt, setVerifiedAt] = useState<Date | null>(null)
   const [notice, setNotice] = useState('')
 
-  const adoptOnline = useCallback(async (fresh: Me) => {
-    if (fresh.personal_device) await rememberIdentity(fresh)
-    else await wipeLocalData() // appareil partagé : aucune donnée conservée
-    setMe(fresh)
-    setOffline(false)
-    setVerifiedAt(new Date())
-    setNotice('')
+  const apply = useCallback((id: Identity) => {
+    setMe(id.kind === 'none' ? null : id.me)
+    setOffline(id.kind === 'offline')
+    setVerifiedAt(id.kind === 'online' ? new Date() : id.kind === 'offline' ? id.verifiedAt : null)
+    setNotice(id.kind === 'none' ? id.notice : '')
   }, [])
 
-  const refresh = useCallback(async () => {
-    try {
-      await adoptOnline(await api.me())
-    } catch (e) {
-      if (isNetworkError(e)) {
-        const cached = await getKV<OfflineIdentity>('identity')
-        if (!cached) return setMe(null)
-        const at = new Date(cached.verifiedAt)
-        if (Date.now() - at.getTime() > cached.me.offline_days * DAY) {
-          setMe(null)
-          setNotice('L’accès hors ligne a expiré. Connectez-vous à Internet pour continuer ; vos saisies en attente sont conservées.')
-          return
-        }
-        setMe(cached.me)
-        setOffline(true)
-        setVerifiedAt(at)
-      } else {
-        if (!(e instanceof ApiError) || e.status !== 401) console.error(e)
-        setMe(null)
-      }
-    }
-  }, [adoptOnline])
+  const refresh = useCallback(() => resolveIdentity().then(apply), [apply])
 
   useEffect(() => {
-    void refresh().finally(() => setLoading(false))
+    resolveIdentity()
+      .then(apply)
+      .finally(() => setLoading(false))
     // Au retour du réseau : revérifier la session et les droits avant d'envoyer quoi que ce soit.
     const onOnline = () => void refresh()
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
-  }, [refresh])
+  }, [apply, refresh])
 
   // Synchronisation automatique seulement pour un utilisateur sur appareil personnel.
   useEffect(() => {
@@ -88,31 +88,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             : 'Des saisies non envoyées sont sur cet appareil : cochez « Appareil personnel » pour les synchroniser.',
         )
       }
-      await adoptOnline(fresh)
+      await persist(fresh)
+      apply({ kind: 'online', me: fresh })
     },
-    [adoptOnline],
+    [apply],
   )
 
-  const logout = useCallback(async (force = false) => {
-    if (!force && (await pendingCount()) > 0) return false
-    try {
-      await api.logout()
-    } catch {
-      /* hors ligne : la session serveur expirera d'elle-même */
-    }
-    await wipeLocalData()
-    setMe(null)
-    setOffline(false)
-    return true
-  }, [])
+  const logout = useCallback(
+    async (force = false) => {
+      if (!force && (await pendingCount()) > 0) return false
+      try {
+        await api.logout()
+      } catch {
+        /* hors ligne : la session serveur expirera d'elle-même */
+      }
+      await wipeLocalData()
+      apply({ kind: 'none', notice: '' })
+      return true
+    },
+    [apply],
+  )
 
   return (
     <AuthContext.Provider value={{ me, loading, offline, verifiedAt, notice, login, logout, refresh }}>{children}</AuthContext.Provider>
   )
-}
-
-export function useAuth(): AuthState {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth doit être utilisé dans AuthProvider')
-  return ctx
 }

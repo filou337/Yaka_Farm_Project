@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { can, PROFILE_LABELS } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { formatDate } from '../format'
 import { useOnline, useSyncState } from '../offline/hooks'
 import { syncNow } from '../offline/sync'

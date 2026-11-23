@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError, can, isNetworkError, PROFILE_LABELS, type Currency, type Dashboard } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { MonthlyChart, type MonthPoint } from '../components/MonthlyChart'
 import { formatDate, formatMoney, today } from '../format'
 import { useReferentials } from '../useReferentials'

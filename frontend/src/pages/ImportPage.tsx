@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, can, type ImportBatch, type ImportKind, type ImportRowStatus } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { useReferentials } from '../useReferentials'
 
 const KIND_LABELS: Record<ImportKind, string> = { STOCK_OPENING: 'Stock de départ', OPERATIONS: 'Historique des achats et ventes' }

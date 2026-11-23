@@ -13,44 +13,52 @@ export interface Referentials {
 
 const EMPTY: Referentials = { project: null, accounts: [], activities: [], products: [], participants: [], locations: [] }
 
-/** Charge les listes de référence (comptes, activités, produits, personnes). */
+type Loaded = { data: Referentials; fromCache: boolean } | { error: string }
+
+/** Charge les listes de référence ; sans réseau, reprend la copie de l'appareil. */
+async function loadReferentials(): Promise<Loaded> {
+  try {
+    const [project, accounts, activities, products, participants, locations] = await Promise.all([
+      api.project(),
+      api.accounts(),
+      api.activities(),
+      api.products(),
+      api.participants(),
+      api.locations(),
+    ])
+    const fresh = { project, accounts, activities, products, participants, locations }
+    // Copie locale pour le hors ligne, seulement sur un appareil personnel (identité mémorisée).
+    if (await getKV('identity')) await setKV('referentials', fresh)
+    return { data: fresh, fromCache: false }
+  } catch (e) {
+    const cached = isNetworkError(e) ? await getKV<Referentials>('referentials') : undefined
+    if (cached) return { data: cached, fromCache: true }
+    return { error: e instanceof ApiError ? e.message : 'Erreur de chargement.' }
+  }
+}
+
+/** Listes de référence (comptes, activités, produits, personnes, lieux). */
 export function useReferentials() {
   const [data, setData] = useState<Referentials>(EMPTY)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [fromCache, setFromCache] = useState(false)
 
-  const reload = useCallback(async () => {
-    try {
-      const [project, accounts, activities, products, participants, locations] = await Promise.all([
-        api.project(),
-        api.accounts(),
-        api.activities(),
-        api.products(),
-        api.participants(),
-        api.locations(),
-      ])
-      const fresh = { project, accounts, activities, products, participants, locations }
-      setData(fresh)
-      setFromCache(false)
+  const apply = useCallback((r: Loaded) => {
+    if ('error' in r) setError(r.error)
+    else {
+      setData(r.data)
+      setFromCache(r.fromCache)
       setError('')
-      // Copie locale pour le hors ligne, seulement sur un appareil personnel (identité mémorisée).
-      if (await getKV('identity')) await setKV('referentials', fresh)
-    } catch (e) {
-      const cached = isNetworkError(e) ? await getKV<Referentials>('referentials') : undefined
-      if (cached) {
-        setData(cached)
-        setFromCache(true)
-        setError('')
-      } else setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }, [])
 
+  const reload = useCallback(() => loadReferentials().then(apply), [apply])
+
   useEffect(() => {
-    void reload()
-  }, [reload])
+    loadReferentials().then(apply)
+  }, [apply])
 
   return { ...data, error, loading, fromCache, reload }
 }

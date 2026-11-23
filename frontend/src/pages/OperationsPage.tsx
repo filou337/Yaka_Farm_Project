@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationStatus, type OperationType } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatMoney } from '../format'
 import { db, getKV } from '../offline/db'
@@ -32,7 +32,7 @@ export function OperationsPage() {
         setCached(false)
         setError('')
         // Copie locale (appareil personnel) pour consulter hors ligne.
-        if (!params.toString() && (await getKV('identity'))) {
+        if (!type && !status && !activity && (await getKV('identity'))) {
           await db.transaction('rw', db.operations, async () => {
             await db.operations.clear()
             await db.operations.bulkPut(r)

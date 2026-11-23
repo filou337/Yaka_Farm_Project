@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, can, type Currency } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { formatDate, formatMoney, parseDecimal, today } from '../format'
 import { useReferentials } from '../useReferentials'
 

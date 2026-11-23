@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 import { Logo } from '../components/Logo'
 
 export function LoginPage() {
