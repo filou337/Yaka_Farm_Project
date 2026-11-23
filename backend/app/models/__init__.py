@@ -307,6 +307,7 @@ class MovementKind(str, enum.Enum):
     HARVEST = "HARVEST"  # entrée de récolte ou de production
     LOSS = "LOSS"  # perte, casse, péremption
     ADJUSTMENT = "ADJUSTMENT"  # écart d'inventaire (entrée ou sortie)
+    OPENING = "OPENING"  # stock de départ (import initial)
 
 
 class StockMovement(Base):
@@ -353,3 +354,62 @@ class StockBalance(Base):
     quantity: Mapped[Decimal] = mapped_column(AMOUNT, default=Decimal(0))
     value: Mapped[Decimal] = mapped_column(AMOUNT, default=Decimal(0))  # en EUR
     version: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---------------------------------------------------------------------------
+# Imports initiaux Excel / CSV (Architecture §5 : lots, lignes de préparation)
+# L'état de préparation est distinct des données publiées : rien n'est créé avant confirmation.
+# ---------------------------------------------------------------------------
+
+
+class ImportKind(str, enum.Enum):
+    OPERATIONS = "OPERATIONS"  # historique d'achats et de ventes
+    STOCK_OPENING = "STOCK_OPENING"  # stock de départ
+
+
+class ImportStatus(str, enum.Enum):
+    DRAFT = "DRAFT"  # fichier lu, correspondance en cours
+    CONFIRMED = "CONFIRMED"  # lignes prêtes publiées
+    CANCELLED = "CANCELLED"
+
+
+class ImportRowStatus(str, enum.Enum):
+    PENDING = "PENDING"  # pas encore contrôlée
+    READY = "READY"
+    ERROR = "ERROR"
+    DUPLICATE = "DUPLICATE"
+    IMPORTED = "IMPORTED"
+
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    kind: Mapped[ImportKind] = mapped_column(Enum(ImportKind, name="import_kind"))
+    status: Mapped[ImportStatus] = mapped_column(Enum(ImportStatus, name="import_status"), default=ImportStatus.DRAFT)
+    filename: Mapped[str] = mapped_column(String(255))
+    file_hash: Mapped[str] = mapped_column(String(64))  # SHA-256 du fichier d'origine
+    headers: Mapped[list] = mapped_column(JSON)
+    mapping: Mapped[dict | None] = mapped_column(JSON)  # champ -> nom de colonne
+    defaults: Mapped[dict | None] = mapped_column(JSON)  # champ -> valeur fixe pour tout le fichier
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    rows: Mapped[list["ImportRow"]] = relationship(back_populates="batch", cascade="all, delete-orphan", order_by="ImportRow.line_no")
+
+
+class ImportRow(Base):
+    __tablename__ = "import_rows"
+    __table_args__ = (UniqueConstraint("batch_id", "line_no"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    batch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("import_batches.id", ondelete="CASCADE"), index=True)
+    line_no: Mapped[int] = mapped_column(Integer)  # numéro de ligne dans le fichier (en-tête = 1)
+    raw: Mapped[dict] = mapped_column(JSON)  # valeurs d'origine, par en-tête
+    status: Mapped[ImportRowStatus] = mapped_column(Enum(ImportRowStatus, name="import_row_status"), default=ImportRowStatus.PENDING)
+    errors: Mapped[list | None] = mapped_column(JSON)
+    row_hash: Mapped[str | None] = mapped_column(String(64), index=True)  # détection des doublons
+    entity_id: Mapped[uuid.UUID | None] = mapped_column()  # opération ou mouvement créé
+
+    batch: Mapped[ImportBatch] = relationship(back_populates="rows")

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError, can, type Currency } from '../api'
 import { useAuth } from '../auth'
 import { formatDate, formatMoney, parseDecimal, today } from '../format'
@@ -51,9 +52,16 @@ export function SettingsPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Paramètres</h1>
-        <p className="muted">Devise, caisses, activités et produits utilisés dans les opérations.</p>
+      <div className="page-head">
+        <div>
+          <h1>Paramètres</h1>
+          <p className="muted">Devise, caisses, activités et produits utilisés dans les opérations.</p>
+        </div>
+        {can(me, 'IMPORTS:WRITE:PROJECT') && (
+          <Link to="/import" className="btn btn-secondary">
+            Importer un fichier Excel / CSV
+          </Link>
+        )}
       </div>
 
       {(error || refs.error) && (

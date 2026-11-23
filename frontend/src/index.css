@@ -260,3 +260,20 @@ tr:last-child td { border-bottom: 0; }
   .topbar .logo span { display: none; }
   .topbar { gap: 8px; }
 }
+
+/* Import */
+.mapping { display: flex; flex-direction: column; gap: 10px; }
+.mapping-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 12px; align-items: center; }
+.mapping-label { font-size: 14px; font-weight: 500; }
+.req { color: var(--warning); }
+.import-table { max-height: 520px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
+.import-table thead th { position: sticky; top: 0; background: var(--surface-panel); }
+td.wrap { white-space: normal; min-width: 220px; color: var(--text-muted); }
+.segmented { flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .mapping-row { grid-template-columns: 1fr 1fr; }
+  .mapping-label { grid-column: 1 / -1; }
+}
+.mapping-row .span-2 { grid-column: span 2; }
+@media (min-width: 801px) { .mapping-row .span-2 { grid-column: auto; } }
+td.wrap:empty { min-width: 0; }

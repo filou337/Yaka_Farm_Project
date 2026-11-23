@@ -62,7 +62,7 @@ Fonctions métier
 [~] Conversion EUR <-> FCFA : parité fixe affichée FAITE ; choix XOF/XAF dans Paramètres
 [x] Tableau de bord : ventes, achats, solde, trésorerie à date, stocks, par activité et par mois, EUR ou FCFA
 [ ] Espace "Comptes et finances" du comptable
-[ ] Import initial .xlsx / CSV (correspondance des colonnes, aperçu, contrôles, confirmation)
+[x] Import initial .xlsx / CSV : stock de départ + historique achats/ventes (correspondance, aperçu, doublons, confirmation, validation du lot, modèles Excel)
 [ ] Exports autorisés
 
 PWA et hors ligne

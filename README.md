@@ -121,3 +121,6 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
 - Hors ligne (appareil personnel) : l'appli s'ouvre sans réseau, les ventes et achats saisis partent
   automatiquement au retour du réseau, sans doublon ; une saisie refusée reste sur l'appareil pour correction ;
   accès hors ligne limité à 7 jours ; un appareil partagé ne garde aucune donnée
+- Import Excel (.xlsx) / CSV : stock de départ et historique d'achats et ventes ; correspondance des colonnes
+  proposée automatiquement, valeurs fixes pour tout le fichier, aperçu ligne par ligne (prête, à corriger, doublon)
+  avec les mêmes contrôles que la saisie, confirmation tout-ou-rien, validation du lot ; modèles Excel téléchargeables

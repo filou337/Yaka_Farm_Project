@@ -41,21 +41,27 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, timeoutMs = 20_000): Promise<T> {
+  return send<T>(method, path, body !== undefined ? JSON.stringify(body) : undefined, body !== undefined, timeoutMs)
+}
+
+const LONG = 120_000 // imports : jusqu'à 5 000 lignes contrôlées une par une
+
+async function send<T>(method: string, path: string, body: BodyInit | undefined, json: boolean, timeoutMs = 20_000): Promise<T> {
   let res: Response
-  // Réseau lent ou coupé sur le terrain : on abandonne après 20 s au lieu d'attendre indéfiniment.
+  // Réseau lent ou coupé sur le terrain : on abandonne au lieu d'attendre indéfiniment.
   const timeout = new AbortController()
-  const timer = setTimeout(() => timeout.abort(), 20_000)
+  const timer = setTimeout(() => timeout.abort(), timeoutMs)
   try {
     res = await fetch(`/api${path}`, {
       signal: timeout.signal,
       method,
       credentials: 'same-origin',
       headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(json ? { 'Content-Type': 'application/json' } : {}),
         ...(method !== 'GET' ? { 'X-CSRF-Token': csrfToken() } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body,
     })
   } catch {
     throw new ApiError(0, 'network', 'Connexion au serveur impossible. Vérifiez votre réseau.')
@@ -202,6 +208,24 @@ export interface Dashboard {
   low_stock_count: number | null
 }
 
+export type ImportKind = 'OPERATIONS' | 'STOCK_OPENING'
+export type ImportRowStatus = 'PENDING' | 'READY' | 'ERROR' | 'DUPLICATE' | 'IMPORTED'
+export interface ImportField { key: string; label: string; required: boolean; allow_default: boolean }
+export interface ImportRow { line_no: number; raw: Record<string, string>; status: ImportRowStatus; errors: string[] | null }
+export interface ImportBatch {
+  id: string
+  kind: ImportKind
+  status: 'DRAFT' | 'CONFIRMED' | 'CANCELLED'
+  filename: string
+  headers: string[]
+  mapping: Record<string, string>
+  defaults: Record<string, string>
+  fields: ImportField[]
+  row_count: number
+  counts: Partial<Record<ImportRowStatus, number>>
+  rows: ImportRow[] | null
+}
+
 export interface OperationFilters { type?: OperationType; status?: OperationStatus; activity_id?: string; from?: string; to?: string }
 
 export const api = {
@@ -243,6 +267,20 @@ export const api = {
     const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()
     return request<Dashboard>('GET', `/dashboard?${q}`)
   },
+  imports: () => request<ImportBatch[]>('GET', '/imports'),
+  importBatch: (id: string) => request<ImportBatch>('GET', `/imports/${id}`),
+  uploadImport: (kind: ImportKind, file: File) => {
+    const form = new FormData()
+    form.append('kind', kind)
+    form.append('file', file)
+    return send<ImportBatch>('POST', '/imports', form, false, LONG)
+  },
+  previewImport: (id: string, mapping: Record<string, string>, defaults: Record<string, string>) =>
+    request<ImportBatch>('POST', `/imports/${id}/preview`, { mapping, defaults }, LONG),
+  confirmImport: (id: string) => request<{ imported: number; skipped: number }>('POST', `/imports/${id}/confirm`, undefined, LONG),
+  validateImport: (id: string) =>
+    request<{ validated: number; failed: { line_no: number; message: string }[] }>('POST', `/imports/${id}/validate`, undefined, LONG),
+  cancelImport: (id: string) => request<void>('DELETE', `/imports/${id}`),
   locations: () => request<Location[]>('GET', '/locations'),
   createLocation: (name: string) => request<Location>('POST', '/locations', { name }),
   stocks: () => request<StockState>('GET', '/stocks'),
