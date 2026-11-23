@@ -10,6 +10,7 @@ export function MembersPage() {
   const [copied, setCopied] = useState(false)
   const [form, setForm] = useState({ email: '', name: '', profile: 'MEMBER' as Profile })
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState<{ member: Member; action: 'deactivate' | 'link' } | null>(null)
 
   const canWrite = me ? can(me, 'ACCESS:WRITE:PROJECT') : false
   const profiles: Profile[] = me?.profile === 'PRINCIPAL_ADMIN' ? ['MEMBER', 'ACCOUNTANT', 'ADMIN'] : ['MEMBER', 'ACCOUNTANT']
@@ -32,6 +33,27 @@ export function MembersPage() {
       setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  /** Règles affichées (le serveur les applique de toute façon). */
+  function manageable(m: Member): boolean {
+    if (!me || !canWrite || m.user_id === me.user_id || m.profile === 'PRINCIPAL_ADMIN') return false
+    return m.profile !== 'ADMIN' || me.profile === 'PRINCIPAL_ADMIN'
+  }
+
+  async function act(fn: () => Promise<unknown>, after?: (r: unknown) => void) {
+    setError('')
+    setBusy(true)
+    try {
+      const r = await fn()
+      after?.(r)
+      setMembers(await api.members())
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
+    } finally {
+      setBusy(false)
+      setConfirm(null)
     }
   }
 
@@ -79,7 +101,7 @@ export function MembersPage() {
 
       {created && (
         <div className="card alert-ok" role="status">
-          <h2>Compte créé pour {created.display_name}</h2>
+          <h2>Lien d’activation pour {created.display_name}</h2>
           <p className="muted small">
             Transmettez ce lien à la personne par un canal privé. Il est valable 72 heures et ne s’utilise qu’une fois. Il ne
             sera plus affiché ensuite.
@@ -97,6 +119,44 @@ export function MembersPage() {
         </div>
       )}
 
+      {confirm && (
+        <div className="card form alert-panel" role="alertdialog" aria-label="Confirmation">
+          <p>
+            {confirm.action === 'deactivate' ? (
+              <>
+                Désactiver <strong>{confirm.member.display_name}</strong> ? Ses sessions sont coupées immédiatement, sur tous ses appareils. Ses
+                données et son historique sont conservés ; vous pourrez réactiver le compte.
+              </>
+            ) : (
+              <>
+                Créer un nouveau lien d’activation pour <strong>{confirm.member.display_name}</strong> ? Son mot de passe actuel ne fonctionnera
+                plus et ses sessions sont coupées jusqu’à ce qu’il choisisse un nouveau mot de passe (mot de passe oublié, lien expiré).
+              </>
+            )}
+          </p>
+          <div className="actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirm(null)}>
+              Annuler
+            </button>
+            <button
+              type="button"
+              className={`btn ${confirm.action === 'deactivate' ? 'btn-danger' : 'btn-primary'}`}
+              disabled={busy}
+              onClick={() =>
+                confirm.action === 'deactivate'
+                  ? act(() => api.deactivateMember(confirm.member.user_id))
+                  : act(() => api.activationLink(confirm.member.user_id), (r) => {
+                      setCreated(r as MemberCreated)
+                      setCopied(false)
+                    })
+              }
+            >
+              {confirm.action === 'deactivate' ? 'Désactiver' : 'Créer le lien'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card table-wrap">
         <table>
           <thead>
@@ -105,6 +165,7 @@ export function MembersPage() {
               <th>E-mail</th>
               <th>Profil</th>
               <th>État</th>
+              {canWrite && <th className="num">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -114,8 +175,32 @@ export function MembersPage() {
                 <td>{m.email}</td>
                 <td>{PROFILE_LABELS[m.profile]}</td>
                 <td>
-                  <span className={`badge ${m.active ? 'badge-ok' : 'badge-warn'}`}>{m.active ? 'Actif' : 'À activer'}</span>
+                  <span className={`badge ${m.active ? 'badge-ok' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
+                    {m.active ? 'Actif' : m.has_password ? 'Désactivé' : 'À activer'}
+                  </span>
                 </td>
+                {canWrite && (
+                  <td className="num">
+                    {manageable(m) && (
+                      <span className="row-actions">
+                        {m.active ? (
+                          <button type="button" className="btn btn-ghost btn-sm danger-text" disabled={busy} onClick={() => setConfirm({ member: m, action: 'deactivate' })}>
+                            Désactiver
+                          </button>
+                        ) : (
+                          m.has_password && (
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => api.reactivateMember(m.user_id))}>
+                              Réactiver
+                            </button>
+                          )
+                        )}
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm({ member: m, action: 'link' })}>
+                          Nouveau lien
+                        </button>
+                      </span>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

@@ -5,7 +5,7 @@ Une opération validée ne se modifie plus. Le serveur recalcule toujours les mo
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import case, func, select
@@ -89,6 +89,8 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
     _in_project(db, Participant, data.funder_id, project_id, "Financeur")
     if data.paid_on is not None and data.paid_on < data.op_date:
         raise OperationError("invalid_dates", "Le règlement ne peut pas précéder l'opération (V1 : comptant uniquement).")
+    if data.op_date > date.today() + timedelta(days=1):
+        raise OperationError("future_date", "La date de l'opération ne peut pas être dans le futur.")
     if data.op_date < account.opening_date:
         raise OperationError("invalid_dates", "L'opération est antérieure à l'ouverture du compte.")
     if not data.lines:
@@ -124,12 +126,18 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
         label = line.label.strip() or (product.name if product else "")
         if not label:
             raise OperationError("missing_label", f"Ligne {position + 1} : indiquez un libellé ou un produit.")
+        if line.quantity >= money.MAX_AMOUNT or line.unit_price >= money.MAX_AMOUNT:
+            raise OperationError("too_large", f"Ligne {position + 1} : quantité ou prix démesuré.")
         amount = money.line_amount(line.quantity, line.unit_price, currency)
+        if amount >= money.MAX_AMOUNT:
+            raise OperationError("too_large", f"Ligne {position + 1} : montant démesuré.")
         total += amount
         op.lines.append(OperationLine(
             position=position, product_id=line.product_id, label=label,
             quantity=line.quantity, unit_price=line.unit_price, amount=amount,
         ))
+    if total >= money.MAX_AMOUNT:
+        raise OperationError("too_large", "Total démesuré.")
     if total <= 0:
         raise OperationError("zero_total", "Le total de l'opération doit être supérieur à zéro.")
     op.total = total

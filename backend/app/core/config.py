@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     activation_hours: int = 72
     max_failed_logins: int = 5
     lockout_minutes: int = 15
+    ip_max_attempts: int = 20  # tentatives de connexion / activation par IP…
+    ip_window_minutes: int = 15  # …sur cette fenêtre glissante
     offline_days: int = 7  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
 
 

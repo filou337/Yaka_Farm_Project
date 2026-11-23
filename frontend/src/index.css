@@ -307,3 +307,4 @@ td.wrap { white-space: normal; min-width: 220px; color: var(--text-muted); }
 .mapping-row .span-2 { grid-column: span 2; }
 @media (min-width: 801px) { .mapping-row .span-2 { grid-column: auto; } }
 td.wrap:empty { min-width: 0; }
+.row-actions { display: inline-flex; gap: 4px; justify-content: flex-end; }

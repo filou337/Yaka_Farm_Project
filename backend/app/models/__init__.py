@@ -413,3 +413,16 @@ class ImportRow(Base):
     entity_id: Mapped[uuid.UUID | None] = mapped_column()  # opération ou mouvement créé
 
     batch: Mapped[ImportBatch] = relationship(back_populates="rows")
+
+
+class AuthAttempt(Base):
+    """Tentatives de connexion / d'activation par adresse IP (limitation anti-force brute, partagée entre processus)."""
+
+    __tablename__ = "auth_attempts"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    ip: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+Index("ix_auth_attempts_ip_kind_created", AuthAttempt.ip, AuthAttempt.kind, AuthAttempt.created_at)

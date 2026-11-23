@@ -16,7 +16,7 @@ from app.models import (
     Action, Activity, Membership, Module, Operation, OperationStatus, OperationType, Participant, Product,
     Profile, Project, Scope, TreasuryAccount,
 )
-from app.services import audit, operations
+from app.services import audit, money, operations
 from app.services.permissions import can
 
 router = APIRouter(prefix="/api")
@@ -124,6 +124,8 @@ def list_accounts(ctx: Context = Depends(require(Module.OPERATIONS, Action.READ,
 @router.post("/treasury-accounts", status_code=201)
 def create_account(body: s.AccountIn, ctx: Context = Depends(require(Module.FINANCE, Action.WRITE)), db: Session = Depends(get_db)) -> s.AccountOut:
     project = db.get(Project, ctx.membership.project_id)
+    if abs(body.opening_balance) >= money.MAX_AMOUNT:
+        raise HTTPException(400, {"code": "too_large", "message": "Solde d'ouverture démesuré."})
     if body.currency not in operations.allowed_currencies(project):
         raise HTTPException(400, {"code": "currency_not_configured", "message": "Choisissez d'abord le franc CFA du projet (XOF ou XAF) dans les paramètres."})
     a = TreasuryAccount(id=uuid.uuid4(), project_id=project.id, name=body.name.strip(), currency=body.currency, opening_balance=body.opening_balance, opening_date=body.opening_date, active=True)

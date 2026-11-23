@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -7,7 +9,7 @@ from app.api.schemas import ActivateIn, LoginIn, MeOut, MemberCreatedOut, Member
 from app.core.config import settings
 from app.db import get_db
 from app.models import Action, Membership, Module, Project
-from app.services import accounts
+from app.services import accounts, ratelimit
 from app.services.permissions import effective_permissions
 
 router = APIRouter(prefix="/api")
@@ -39,8 +41,16 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+def _limit(db: Session, request: Request, kind: str) -> None:
+    try:
+        ratelimit.hit(db, request.client.host if request.client else "inconnue", kind)
+    except ratelimit.RateLimited:
+        raise HTTPException(429, {"code": "rate_limited", "message": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure."})
+
+
 @router.post("/auth/login")
-def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> MeOut:
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)) -> MeOut:
+    _limit(db, request, "login")
     try:
         opened = accounts.login(db, email=body.email, password=body.password, personal_device=body.personal_device)
     except accounts.AccountError as err:
@@ -62,7 +72,8 @@ def logout(response: Response, ctx: Context = Depends(current_context), db: Sess
 
 
 @router.post("/auth/activate", status_code=204)
-def activate(body: ActivateIn, db: Session = Depends(get_db)) -> None:
+def activate(body: ActivateIn, request: Request, db: Session = Depends(get_db)) -> None:
+    _limit(db, request, "activate")
     try:
         accounts.activate(db, token=body.token, password=body.password)
     except accounts.AccountError as err:
@@ -75,6 +86,13 @@ def me(ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -
     return _me(db, ctx.membership, ctx.session.personal_device)
 
 
+def _member_out(m: Membership) -> MemberOut:
+    return MemberOut(
+        user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile,
+        active=m.user.active, has_password=m.user.password_hash is not None,
+    )
+
+
 @router.get("/members")
 def list_members(ctx: Context = Depends(require(Module.ACCESS, Action.READ)), db: Session = Depends(get_db)) -> list[MemberOut]:
     rows = db.scalars(
@@ -83,7 +101,7 @@ def list_members(ctx: Context = Depends(require(Module.ACCESS, Action.READ)), db
         .options(selectinload(Membership.user), selectinload(Membership.participant))
     ).all()
     return sorted(
-        (MemberOut(user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile, active=m.user.active) for m in rows),
+        (_member_out(m) for m in rows),
         key=lambda m: m.display_name.lower(),
     )
 
@@ -102,3 +120,30 @@ def create_member(body: MemberIn, ctx: Context = Depends(require(Module.ACCESS, 
         user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile, active=False,
         activation_token=created.activation_token,
     )
+
+
+def _manage(db: Session, fn, *args):
+    try:
+        result = fn(db, *args)
+    except accounts.AccountError as err:
+        db.rollback()
+        raise HTTPException(404 if err.code == "not_found" else 403 if err.code in ("protected", "forbidden_profile", "self") else 409,
+                            {"code": err.code, "message": err.message})
+    db.commit()
+    return result
+
+
+@router.post("/members/{user_id}/deactivate")
+def deactivate_member(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberOut:
+    return _member_out(_manage(db, accounts.deactivate, ctx.membership, user_id))
+
+
+@router.post("/members/{user_id}/reactivate")
+def reactivate_member(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberOut:
+    return _member_out(_manage(db, accounts.reactivate, ctx.membership, user_id))
+
+
+@router.post("/members/{user_id}/activation-link")
+def member_activation_link(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberCreatedOut:
+    target, token = _manage(db, accounts.new_activation_link, ctx.membership, user_id)
+    return MemberCreatedOut(**_member_out(target).model_dump(), activation_token=token)

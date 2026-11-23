@@ -20,6 +20,7 @@ export interface Member {
   display_name: string
   profile: Profile
   active: boolean
+  has_password: boolean
 }
 
 export interface MemberCreated extends Member {
@@ -237,6 +238,9 @@ export const api = {
   members: () => request<Member[]>('GET', '/members'),
   createMember: (email: string, display_name: string, profile: Profile) =>
     request<MemberCreated>('POST', '/members', { email, display_name, profile }),
+  deactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/deactivate`),
+  reactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/reactivate`),
+  activationLink: (userId: string) => request<MemberCreated>('POST', `/members/${userId}/activation-link`),
 
   project: () => request<ProjectInfo>('GET', '/project'),
   setCfaCurrency: (cfa_currency: Currency) => request<ProjectInfo>('PATCH', '/project', { cfa_currency }),

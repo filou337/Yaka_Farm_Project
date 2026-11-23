@@ -41,6 +41,7 @@ class MemberOut(BaseModel):
     display_name: str
     profile: Profile
     active: bool
+    has_password: bool = False  # réactivable directement (sinon : nouveau lien d'activation)
 
 
 class MemberCreatedOut(MemberOut):

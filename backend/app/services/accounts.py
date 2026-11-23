@@ -153,3 +153,64 @@ def bootstrap(db: Session, *, project_name: str, email: str, display_name: str, 
     created = create_member(db, project=project, email=email, display_name=display_name, profile=Profile.PRINCIPAL_ADMIN, actor=None)
     activate(db, token=created.activation_token, password=password)
     return created.membership
+
+
+# ---------------------------------------------------------------- gestion des comptes par un administrateur
+
+def _target(db: Session, actor: Membership, user_id) -> Membership:
+    """Contrôles communs : même projet, pas soi-même, administrateur principal protégé."""
+    target = db.scalar(
+        select(Membership).where(Membership.user_id == user_id, Membership.project_id == actor.project_id)
+        .options(selectinload(Membership.user), selectinload(Membership.participant))
+    )
+    if target is None:
+        raise AccountError("not_found", "Membre introuvable.")
+    if target.user_id == actor.user_id:
+        raise AccountError("self", "Vous ne pouvez pas faire cette action sur votre propre compte.")
+    if target.profile == Profile.PRINCIPAL_ADMIN:
+        raise AccountError("protected", "Le compte de l'administrateur principal est protégé.")
+    if target.profile == Profile.ADMIN and actor.profile != Profile.PRINCIPAL_ADMIN:
+        raise AccountError("forbidden_profile", "Seul l'administrateur principal gère les administrateurs.")
+    return target
+
+
+def _revoke_sessions(db: Session, user_id) -> None:
+    for session in db.scalars(select(UserSession).where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))):
+        session.revoked_at = _now()
+
+
+def deactivate(db: Session, actor: Membership, user_id) -> Membership:
+    """Coupe l'accès immédiatement : compte inactif et toutes ses sessions révoquées. Les données restent."""
+    target = _target(db, actor, user_id)
+    target.user.active = False
+    target.acl_version += 1
+    _revoke_sessions(db, target.user_id)
+    audit.record(db, "member.deactivated", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=target.user_id)
+    return target
+
+
+def reactivate(db: Session, actor: Membership, user_id) -> Membership:
+    target = _target(db, actor, user_id)
+    if target.user.password_hash is None:
+        raise AccountError("no_password", "Ce compte n'a pas de mot de passe : envoyez-lui un nouveau lien d'activation.")
+    target.user.active = True
+    target.user.failed_logins = 0
+    target.user.locked_until = None
+    audit.record(db, "member.reactivated", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=target.user_id)
+    return target
+
+
+def new_activation_link(db: Session, actor: Membership, user_id) -> tuple[Membership, str]:
+    """Mot de passe oublié ou lien expiré : nouveau lien à usage unique ; l'ancien mot de passe ne marche plus."""
+    target = _target(db, actor, user_id)
+    token = security.new_token()
+    user = target.user
+    user.password_hash = None
+    user.active = False
+    user.failed_logins = 0
+    user.locked_until = None
+    user.activation_token_hash = security.token_hash(token)
+    user.activation_expires_at = _now() + timedelta(hours=settings.activation_hours)
+    _revoke_sessions(db, user.id)
+    audit.record(db, "member.activation_link", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user.id)
+    return target, token

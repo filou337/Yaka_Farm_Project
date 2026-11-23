@@ -15,6 +15,7 @@ import json
 import re
 import unicodedata
 import uuid
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
@@ -32,6 +33,7 @@ from app.services import audit, operations, stocks
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 5000
 MAX_COLUMNS = 50
+MAX_UNZIPPED = 60 * 1024 * 1024  # un .xlsx est une archive : taille décompressée bornée (anti « zip bomb »)
 
 
 class ImportError_(Exception):
@@ -143,6 +145,12 @@ def read_file(filename: str, content: bytes) -> tuple[list[str], list[dict[str, 
 
 
 def _read_xlsx(content: bytes) -> list[list[str]]:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as z:
+            if sum(i.file_size for i in z.infolist()) > MAX_UNZIPPED:
+                raise ImportError_("too_large", "Fichier Excel trop volumineux une fois décompressé.")
+    except zipfile.BadZipFile as e:
+        raise ImportError_("unreadable", "Fichier Excel illisible.") from e
     try:
         wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except Exception as e:  # fichier corrompu ou pas un vrai .xlsx

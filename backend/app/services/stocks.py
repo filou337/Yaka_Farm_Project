@@ -99,6 +99,10 @@ def apply_move(db: Session, project_id: uuid.UUID, author_id: uuid.UUID, req: Mo
     product = _check_refs(db, project_id, req.product_id, req.location_id)
     if req.quantity <= 0:
         raise StockError("invalid_quantity", "La quantité doit être positive.")
+    if req.quantity >= money.MAX_AMOUNT or (req.value or 0) >= money.MAX_AMOUNT:
+        raise StockError("too_large", "Quantité ou valeur démesurée.")
+    if balance.quantity + req.quantity >= money.MAX_AMOUNT:
+        raise StockError("too_large", "Le stock dépasserait la capacité maximale.")
 
     if req.direction == Direction.IN:
         value = to_valuation(req.value or Decimal(0), req.currency)

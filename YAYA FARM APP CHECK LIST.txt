@@ -8,7 +8,7 @@ Choix retenus (23/11/2026) :
   - Dév        : Philippe + Claude
 Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 
-État au 23/11/2026 : V1 codée et testée (81 tests serveur + tests hors ligne de bout en bout, CI verte).
+État au 23/11/2026 : V1 codée et testée (91 tests serveur + tests hors ligne de bout en bout, CI verte).
 Prochaine étape : louer le serveur + acheter le domaine (§2), puis installation (DEPLOIEMENT.md) et Play Store (§5-7).
 
 ==================================================================================================================================================
@@ -50,7 +50,8 @@ Socle
 [x] Initialiser le projet : frontend React + TypeScript + Vite, backend FastAPI, PostgreSQL (Docker en local)
 [~] Modèle de données + migrations : identité, droits, audit, activités, opérations, caisses, stocks, imports FAITS ; apports et campagnes À FAIRE
 [x] Authentification : comptes créés par l'admin, activation en ligne
-[ ] Mot de passe oublié (nouveau lien par l'admin ; envoi d'e-mail plus tard)
+[x] Mot de passe oublié : nouveau lien d'activation créé par l'admin (envoi automatique par e-mail plus tard)
+[x] Désactiver / réactiver un membre (sessions coupées immédiatement)
 [~] Gestion des droits : moteur + droits par profil FAITS ; écran de délégation par Jordan À FAIRE
 [x] Journal d'audit (qui a fait quoi, quand)
 
@@ -82,8 +83,8 @@ PWA et hors ligne
 Qualité et sécurité
 [x] Tests automatiques : 81 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
 [x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
-[~] Sécurité : CSRF, cookies Secure/HttpOnly, CSP et HSTS, verrouillage après échecs, limites d'import, base sans port public FAITS ;
-     revue OWASP complète À FAIRE avant l'ouverture aux membres
+[x] Revue de sécurité OWASP faite (SECURITE.md) : 5 problèmes corrigés, 0 vulnérabilité dans les dépendances livrées
+[ ] Double authentification pour Jordan et les valideurs (recommandé par l'architecture)
 [~] Rendu vérifié sur écran de téléphone (390 px) en simulation
 [ ] Tests sur de vrais téléphones Android du terrain (France ET Afrique), avec coupures réseau
 

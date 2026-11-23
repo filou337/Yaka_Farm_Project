@@ -66,6 +66,7 @@ docker-compose.yml   PostgreSQL 17 local (port 5434)
 ```
 
 > **Mise en ligne :** voir [`DEPLOIEMENT.md`](DEPLOIEMENT.md) (serveur, HTTPS, sauvegardes, application Android).
+> **Sécurité :** voir [`SECURITE.md`](SECURITE.md) (revue OWASP, protections, risques acceptés).
 
 ### Premier lancement
 
