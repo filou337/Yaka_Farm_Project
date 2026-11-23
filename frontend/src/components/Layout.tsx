@@ -24,7 +24,7 @@ export function Layout() {
   if (!me) return null
 
   const links = [
-    { to: '/', label: 'Tableau de bord', icon: '▦', show: true },
+    { to: '/', label: 'Tableau de bord', short: 'Accueil', icon: '▦', show: true },
     { to: '/operations', label: 'Opérations', icon: '⇅', show: can(me, 'OPERATIONS:READ:SELF') },
     { to: '/stocks', label: 'Stocks', icon: '▤', show: can(me, 'STOCKS:READ:PROJECT') },
     { to: '/membres', label: 'Membres', icon: '◎', show: can(me, 'ACCESS:READ:PROJECT') },
@@ -74,7 +74,7 @@ export function Layout() {
         {links.map((l) => (
           <NavLink key={l.to} to={l.to} end={l.to === '/'} className="bottomlink">
             <span aria-hidden="true">{l.icon}</span>
-            {l.label}
+            {'short' in l ? l.short : l.label}
           </NavLink>
         ))}
       </nav>

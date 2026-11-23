@@ -194,7 +194,7 @@ def list_movements(
         q = q.where(StockMovement.product_id == product_id)
     if location_id:
         q = q.where(StockMovement.location_id == location_id)
-    q = q.order_by(StockMovement.created_at.desc()).limit(limit)
+    q = q.order_by(StockMovement.mov_date.desc(), StockMovement.created_at.desc()).limit(limit)
     return [MovementOut.model_validate(m) for m in db.scalars(q).all()]
 
 

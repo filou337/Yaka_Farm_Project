@@ -148,7 +148,7 @@ export function OperationFormPage() {
     )
   }
 
-  const hint = convertHint(preview, currency, refs.project?.cfa_currency ?? null)
+  const hint = preview > 0 ? convertHint(preview, currency, refs.project?.cfa_currency ?? null) : null
   const isSale = type === 'SALE'
 
   return (

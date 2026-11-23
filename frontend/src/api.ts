@@ -176,6 +176,24 @@ export interface MovementInput {
   reason?: string
 }
 
+export interface Flows { sales: string; purchases: string; net: string }
+export interface Dashboard {
+  currency: Currency
+  date_from: string | null
+  date_to: string
+  totals: Flows
+  by_currency: (Flows & { currency: Currency })[]
+  by_activity: (Flows & { activity_id: string | null; name: string })[]
+  by_month: (Flows & { month: string })[]
+  treasury: { account_id: string; name: string; currency: Currency; balance: string; converted: string }[]
+  treasury_total: string
+  pending_validation: number
+  drafts: number
+  rejected: number
+  stock_value: string | null
+  low_stock_count: number | null
+}
+
 export interface OperationFilters { type?: OperationType; status?: OperationStatus; activity_id?: string; from?: string; to?: string }
 
 export const api = {
@@ -213,6 +231,10 @@ export const api = {
   rejectOperation: (id: string, version: number, reason: string) =>
     request<Operation>('POST', `/operations/${id}/reject`, { version, reason }),
 
+  dashboard: (f: { currency: Currency; from?: string; to?: string; activity_id?: string }) => {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()
+    return request<Dashboard>('GET', `/dashboard?${q}`)
+  },
   locations: () => request<Location[]>('GET', '/locations'),
   createLocation: (name: string) => request<Location>('POST', '/locations', { name }),
   stocks: () => request<StockState>('GET', '/stocks'),

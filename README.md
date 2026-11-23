@@ -107,3 +107,5 @@ cd frontend && npm run build
 - Stocks par produit et lieu, valorisés au coût moyen pondéré (CUMP) en EUR : récoltes, pertes, inventaires,
   sorties automatiques à la validation d'une vente, entrées à la validation d'un achat ; jamais de stock négatif,
   y compris en cas de validations simultanées ; seuils d'alerte de stock bas
+- Tableau de bord : ventes, achats, solde des opérations, trésorerie à date, valeur des stocks, graphique mensuel,
+  détail par activité et par caisse, filtres période / activité / devise, alertes (à valider, stock bas)

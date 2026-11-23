@@ -60,7 +60,7 @@ Fonctions métier
 [~] Activités agricoles : création FAITE ; campagnes et résultat par activité À FAIRE
 [x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
 [~] Conversion EUR <-> FCFA : parité fixe affichée FAITE ; choix XOF/XAF dans Paramètres
-[ ] Tableaux de bord et KPI
+[x] Tableau de bord : ventes, achats, solde, trésorerie à date, stocks, par activité et par mois, EUR ou FCFA
 [ ] Espace "Comptes et finances" du comptable
 [ ] Import initial .xlsx / CSV (correspondance des colonnes, aperçu, contrôles, confirmation)
 [ ] Exports autorisés
@@ -77,6 +77,7 @@ Qualité et sécurité
 [ ] Tests automatiques sur les règles financières, les droits et la synchronisation
 [ ] Intégration continue GitHub Actions (tests à chaque push)
 [ ] Revue de sécurité (OWASP : injections, droits, sessions, fichiers déposés)
+[~] Rendu vérifié sur écran de téléphone (390 px) en simulation
 [ ] Tests sur de vrais téléphones Android du terrain (France ET Afrique), avec coupures réseau
 
 ==================================================================================================================================================
