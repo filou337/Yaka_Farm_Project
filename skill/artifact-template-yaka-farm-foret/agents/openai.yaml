@@ -1,0 +1,8 @@
+interface:
+  display_name: "Yaka Farm Forêt"
+  short_description: "Create images with the Yaka Farm Forêt template"
+  icon_small: "./assets/preview.png"
+  icon_large: "./assets/preview.png"
+  default_prompt: "Create an image using the Yaka Farm Forêt template."
+policy:
+  allow_implicit_invocation: true

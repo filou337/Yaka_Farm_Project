@@ -1,0 +1,138 @@
+########################################################YAYA_FARM_APP_CHECK_LIST##################################################################
+
+Objectif : Yaka Farm installable depuis le Play Store, réservée aux ~20 membres (fiche cachée).
+Choix retenus (23/11/2026) :
+  - Diffusion  : Play Store en TEST FERMÉ (seuls les comptes Google invités voient et installent l'app)
+  - Technique  : PWA (React + FastAPI + PostgreSQL) emballée pour Android en "Trusted Web Activity" (TWA)
+                 -> un seul code pour PC, téléphone et Play Store
+  - Dév        : Philippe + Claude
+Légende : [x] fait   [ ] à faire   [?] décision à prendre
+
+==================================================================================================================================================
+0. CADRAGE (déjà fait)
+==================================================================================================================================================
+[x] Cahier des charges v1.1
+[x] Étude de faisabilité v1.1
+[x] Architecture détaillée v1.0
+[x] Maquette HTML + kit Figma
+[x] Dépôt GitHub privé (filou337/Yaka_Farm_Project)
+
+==================================================================================================================================================
+1. DÉCISIONS À PRENDRE AVANT DE CODER (réunion avec Jordan)
+==================================================================================================================================================
+[?] Règles des apports : saisie de nouveaux apports active ou non en V1 ?
+[?] Droits des utilisateurs et du comptable sur les stocks
+[?] Pays d'Afrique concerné -> devise XOF ou XAF
+[?] Budget (hébergement + domaine + compte Play ~ quelques € / mois + 25 $ une fois)
+[?] Date cible de livraison
+[?] Qui valide les opérations, qui le remplace, qui assure la maintenance
+[?] Type de compte Play Console : PERSONNEL (au nom de Philippe) ou ORGANISATION (association/entreprise, demande un numéro D-U-N-S)
+[ ] Récupérer un vrai fichier Excel/CSV des données actuelles (pour préparer l'import)
+
+==================================================================================================================================================
+2. COMPTES ET INFRASTRUCTURE
+==================================================================================================================================================
+[ ] Acheter un nom de domaine (ex. yakafarm.fr) - obligatoire pour la TWA
+[ ] Choisir un hébergeur en Europe (RGPD) : serveur pour l'API + PostgreSQL managé + stockage de fichiers privé
+[ ] HTTPS sur le domaine (certificat Let's Encrypt ou fourni par l'hébergeur)
+[ ] Sauvegardes automatiques de la base et des fichiers + test de restauration
+[ ] Adresse e-mail du projet (contact@...) pour le support et le Play Store
+[ ] Créer le compte Google Play Console (25 $), vérification d'identité (pièce d'identité, téléphone, adresse)
+[ ] Activer la double authentification sur GitHub, Google et l'hébergeur
+
+==================================================================================================================================================
+3. DÉVELOPPEMENT DE L'APPLICATION (V1)
+==================================================================================================================================================
+Socle
+[ ] Initialiser le projet : frontend React + TypeScript + Vite, backend FastAPI, PostgreSQL (Docker en local)
+[ ] Modèle de données + migrations (utilisateurs, rôles, activités, opérations, stocks, apports, audit)
+[ ] Authentification : comptes créés par l'admin, activation en ligne, mot de passe oublié
+[ ] Gestion des droits : lecture / saisie / validation / export / partage, délégation par Jordan
+[ ] Journal d'audit (qui a fait quoi, quand)
+
+Fonctions métier
+[ ] Achats et dépenses au comptant (catégorie, activité, justificatif)
+[ ] Ventes au comptant
+[ ] Investissements et apports personnels (selon décision §1)
+[ ] Stocks : entrées, sorties, pertes, ajustements, coût moyen (CUMP)
+[ ] Activités agricoles et résultat par activité / campagne
+[ ] Conversion EUR <-> FCFA avec taux visible
+[ ] Tableaux de bord et KPI
+[ ] Espace "Comptes et finances" du comptable
+[ ] Import initial .xlsx / CSV (correspondance des colonnes, aperçu, contrôles, confirmation)
+[ ] Exports autorisés
+
+PWA et hors ligne
+[ ] Manifeste web (nom, icônes 192 et 512 px, couleurs, mode "standalone")
+[ ] Service worker : chargement hors ligne
+[ ] IndexedDB : données autorisées, brouillons, file d'envoi
+[ ] Synchronisation + gestion des conflits (le serveur reste la référence)
+[ ] Expiration de l'accès hors ligne (7 jours proposés)
+[ ] Vérifier le score PWA avec Lighthouse (installable, hors ligne OK)
+
+Qualité et sécurité
+[ ] Tests automatiques sur les règles financières, les droits et la synchronisation
+[ ] Intégration continue GitHub Actions (tests à chaque push)
+[ ] Revue de sécurité (OWASP : injections, droits, sessions, fichiers déposés)
+[ ] Tests sur de vrais téléphones Android du terrain (France ET Afrique), avec coupures réseau
+
+==================================================================================================================================================
+4. OBLIGATIONS LÉGALES (RGPD + Google)
+==================================================================================================================================================
+[ ] Politique de confidentialité publiée sur une URL publique (ex. yakafarm.fr/confidentialite) - exigée par Google
+[ ] Mentions légales sur le site
+[ ] Registre des traitements RGPD (quelles données, pourquoi, combien de temps)
+[ ] Procédure de suppression de compte et de données (Google demande un lien pour la demander)
+[ ] Informer les membres (données financières personnelles) et recueillir leur accord
+
+==================================================================================================================================================
+5. EMBALLAGE ANDROID (TWA)
+==================================================================================================================================================
+[ ] Installer Bubblewrap (ou utiliser PWABuilder.com) et générer le projet Android depuis l'URL de la PWA
+[ ] Nom du paquet définitif (ex. fr.yakafarm.app) - NE PLUS LE CHANGER ensuite
+[ ] Cibler le niveau d'API Android exigé par Google au moment de la publication
+[ ] Créer la clé d'envoi (upload key) et la sauvegarder en lieu sûr (+ mot de passe) - hors de GitHub !
+[ ] Activer "Play App Signing" dans la Play Console
+[ ] Publier le fichier /.well-known/assetlinks.json sur le domaine avec l'empreinte SHA-256 de la clé Play
+     (sinon l'app s'ouvre avec une barre d'adresse comme un navigateur)
+[ ] Générer le fichier .aab (Android App Bundle) signé
+[ ] Tester l'app installée : pas de barre d'adresse, hors ligne OK, connexion OK
+
+==================================================================================================================================================
+6. FICHE PLAY STORE ET DÉCLARATIONS (Play Console)
+==================================================================================================================================================
+[ ] Créer l'application dans la Play Console (nom, langue par défaut français, gratuite)
+[ ] Icône 512x512 px
+[ ] Image de présentation 1024x500 px
+[ ] Au moins 2 captures d'écran téléphone (en avoir aussi pour tablette si possible)
+[ ] Description courte (80 caractères max) et description complète
+[ ] Questionnaire de classification du contenu
+[ ] Public cible : adultes (18+), pas destinée aux enfants
+[ ] Formulaire "Sécurité des données" (données collectées : e-mail, données financières, fichiers ; chiffrées en transit)
+[ ] Déclaration publicité : aucune
+[ ] Déclaration fonctionnalités financières : à remplir (outil de suivi, pas de service bancaire ni de prêt)
+[ ] Accès à l'application : fournir à Google un compte de démonstration (l'app demande une connexion)
+     -> créer un compte "revue Google" avec des données fictives
+
+==================================================================================================================================================
+7. PUBLICATION EN TEST FERMÉ (diffusion privée aux membres)
+==================================================================================================================================================
+[ ] Collecter l'adresse Gmail (compte Google) de chaque membre utilisant Android
+[ ] Créer une liste de testeurs dans la Play Console
+[ ] Créer une version "Test fermé", y envoyer le .aab, soumettre à l'examen Google (quelques jours)
+[ ] Envoyer le lien d'inscription aux membres -> ils acceptent puis installent depuis le Play Store
+[ ] Membres sur iPhone : installer la PWA depuis Safari ("Sur l'écran d'accueil") - pas besoin de l'App Store
+[ ] Membres sur PC : utiliser le site / installer la PWA depuis Chrome ou Edge
+[?] Plus tard seulement, si une fiche publique est voulue : compte PERSONNEL récent = test fermé avec
+     au moins 12 testeurs inscrits pendant 14 jours d'affilée avant de pouvoir demander la "production"
+
+==================================================================================================================================================
+8. APRÈS LA MISE EN LIGNE
+==================================================================================================================================================
+[ ] Import des données initiales réelles et vérification avec le comptable
+[ ] Période pilote avec quelques membres, recueillir les retours
+[ ] Surveillance : erreurs serveur, disponibilité, espace disque
+[ ] Procédure de mise à jour (une nouvelle version web suffit dans la plupart des cas ;
+     nouveau .aab seulement si l'emballage Android change)
+[ ] Mettre à jour le niveau d'API Android chaque année (exigence Google)
+[ ] Renouveler le nom de domaine chaque année

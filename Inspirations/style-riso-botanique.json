@@ -1,0 +1,101 @@
+{
+  "style_name": "Riso botanique olive",
+  "version": "1.0",
+  "resume": "Photo convertie en trame granuleuse (dither/seuil), imprimée en 3 encres olive sur un papier kaki texturé. Rendu de planche éditoriale vintage (risographie / sérigraphie / photocopie), calme, sobre, très lisible.",
+
+  "palette": {
+    "papier_fond":        { "hex": "#A39E67", "role": "fond uni, ~60% de la surface" },
+    "papier_clair":       { "hex": "#ABA773", "role": "variations / taches du papier" },
+    "encre_moyenne":      { "hex": "#686441", "role": "plan arrière, sujet secondaire, sol" },
+    "encre_sombre":       { "hex": "#3C3926", "role": "sujet principal, plan avant" },
+    "encre_noire_olive":  { "hex": "#262415", "role": "ombres profondes, points les plus denses" },
+    "rehaut_creme":       { "hex": "#E3E1BA", "role": "lumières ponctuelles sur un seul sujet (accent)" },
+    "texte_clair":        { "hex": "#F2F0DC", "role": "étiquettes et paragraphes sur le fond" },
+    "texte_discret":      { "hex": "#6B6845", "role": "titre de section, pagination (ton sur ton)" },
+    "regles": [
+      "Monochrome olive : aucune couleur hors de cette gamme",
+      "Pas de noir pur ni de blanc pur",
+      "Le rehaut crème est rare : un seul sujet par image"
+    ]
+  },
+
+  "technique_image": {
+    "source": "photographie réelle (pas d'illustration dessinée)",
+    "traitement": [
+      "1. Détourer le sujet (fond transparent)",
+      "2. Passer en niveaux de gris, contraste élevé",
+      "3. Conversion en bitmap par diffusion d'erreur / seuil bruité (trame stochastique, pas de trame à points réguliers)",
+      "4. Colorer chaque calque avec une seule encre de la palette",
+      "5. Superposer les calques en mode Produit (multiply) sur le papier"
+    ],
+    "grain": "fin à moyen, irrégulier, bords des formes effrités et poudreux",
+    "contours": "aucun trait de contour, les formes sont définies par la densité de grain",
+    "degrades": "aucun dégradé lisse : uniquement de la densité de points",
+    "superposition": "2 à 3 couches d'encre qui se chevauchent avec un léger décalage de repérage possible"
+  },
+
+  "texture_papier": {
+    "type": "papier recyclé / kraft scanné",
+    "elements": [
+      "bruit fin uniforme (opacité 4-8%)",
+      "petites taches et poussières sombres éparses",
+      "plis ou froissures très légers en diagonale (opacité 3-5%)",
+      "vignettage quasi imperceptible"
+    ]
+  },
+
+  "profondeur": {
+    "principe": "perspective atmosphérique par la valeur, pas par le flou",
+    "arriere_plan": "grand, encre moyenne, contraste faible, semi-transparent",
+    "premier_plan": "plus petit, encre sombre, grain plus dense et net",
+    "accent": "un élément éclairé avec le rehaut crème"
+  },
+
+  "composition": {
+    "format_reference": "4:5 portrait (1024x1280)",
+    "zone_sujet": "40 à 60% inférieurs de l'image",
+    "zone_vide": "40% supérieurs : papier nu, réservé au texte / à l'UI",
+    "ancrage": "bande de sol sombre en bas, ligne d'horizon légèrement inclinée",
+    "equilibre": "asymétrique : un grand sujet central en retrait, sujets secondaires sur les côtés",
+    "cadrage": "plan large, vue frontale à hauteur d'oeil, sujets coupés en bas"
+  },
+
+  "typographie_et_ui": {
+    "police": "grotesque neutre (Inter, Suisse Int'l, Neue Haas Grotesk, TT Commons)",
+    "graisse": "Regular, jamais de gras",
+    "etiquettes": "petites, interligne serré, alignées à gauche, couleur texte_clair",
+    "lignes_de_rappel": "filets verticaux 1px texte_clair, de l'étiquette jusqu'au sujet",
+    "entete": "titre de section en haut à droite, texte_discret",
+    "pagination": "numéro dans un cercle fin, en haut à gauche",
+    "esprit": "planche de rapport de paysagiste / atlas botanique"
+  },
+
+  "ambiance": ["calme", "naturel", "éditorial", "vintage imprimé", "sobre", "brumeux"],
+
+  "a_eviter": [
+    "couleurs vives ou saturées",
+    "dégradés lisses, flou numérique, rendu 3D",
+    "contours dessinés, style cartoon ou vectoriel plat",
+    "trame à points réguliers type BD / pop art",
+    "remplir la zone haute de l'image",
+    "texte ou logo généré dans l'image"
+  ],
+
+  "prompts": {
+    "modele": "{SUJET}, monochrome olive risograph print, photographic image converted to coarse stochastic dither grain, three ink layers (dark olive #3C3926, mid olive #686441, cream highlights #E3E1BA) multiplied on flat khaki paper background #A39E67, crumbly grainy edges, no outlines, no smooth gradients, atmospheric depth by value: large faded subject behind, smaller darker subject in front, one subject lit with cream highlights, dark grainy ground strip at the bottom, subjects in the lower half, upper 40% empty paper for text, subtle paper grain, dust specks and faint folds, wide frontal shot, calm editorial botanical atlas mood, no text",
+    "negatif": "vibrant colors, saturated, smooth gradient, blur, bokeh, 3d render, cartoon, outlines, vector flat illustration, regular halftone dots, comic style, text, watermark, logo, busy top area",
+    "exemples_sujets": {
+      "potager": "a vegetable garden with raised beds, tall tomato plants on stakes and cabbages, a large leafy squash plant faded in the background",
+      "personne": "a gardener standing in profile holding a watering can, seen at full body from a distance, a large faded tree behind",
+      "batiment": "a small greenhouse with glass panes, a faded row of poplars behind it",
+      "objets": "a group of terracotta pots with young plants on a low wooden bench"
+    }
+  },
+
+  "usage_web": {
+    "formats": "WebP ou AVIF, 2 tailles (mobile 4:5 et desktop 16:9)",
+    "contraste_texte": "texte_clair sur papier_fond ~ 2.2:1 : OK pour les grands titres, insuffisant pour du texte courant -> utiliser encre_noire_olive (#262415, ~6:1) pour les paragraphes",
+    "decoupage_recommande": "fond (couleur CSS + texture en image répétée) + sujet (PNG/WebP transparent) superposé avec mix-blend-mode: multiply",
+    "css_base": "background-color: #A39E67; background-image: url(paper-grain.webp); /* sujet: */ mix-blend-mode: multiply;"
+  }
+}
