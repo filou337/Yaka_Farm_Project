@@ -2,9 +2,12 @@
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    JSON, CheckConstraint, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint, func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -48,10 +51,18 @@ class Effect(str, enum.Enum):
     DENY = "DENY"
 
 
+class Currency(str, enum.Enum):
+    EUR = "EUR"
+    XOF = "XOF"  # franc CFA d'Afrique de l'Ouest (UEMOA)
+    XAF = "XAF"  # franc CFA d'Afrique centrale (CEMAC)
+
+
 class Project(Base):
     __tablename__ = "projects"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
     name: Mapped[str] = mapped_column(String(120))
+    # Code CFA exact du pays ; tant qu'il est vide, seules les opérations en EUR sont possibles.
+    cfa_currency: Mapped[Currency | None] = mapped_column(Enum(Currency, name="currency"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -136,3 +147,132 @@ class AuditEvent(Base):
     before: Mapped[dict | None] = mapped_column(JSON)
     after: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+# ---------------------------------------------------------------------------
+# Référentiels et opérations financières (Architecture §6 et §7)
+# ---------------------------------------------------------------------------
+
+AMOUNT = Numeric(20, 6)
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+    __table_args__ = (UniqueConstraint("project_id", "name"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (UniqueConstraint("project_id", "name"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    unit: Mapped[str] = mapped_column(String(20))  # kg, sac, litre, pièce…
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class TreasuryAccount(Base):
+    """Caisse ou compte. Un compte ne mélange jamais les devises."""
+
+    __tablename__ = "treasury_accounts"
+    __table_args__ = (UniqueConstraint("project_id", "name"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    currency: Mapped[Currency] = mapped_column(Enum(Currency, name="currency"))
+    opening_balance: Mapped[Decimal] = mapped_column(AMOUNT, default=Decimal(0))
+    opening_date: Mapped[date] = mapped_column(Date)
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class OperationType(str, enum.Enum):
+    PURCHASE = "PURCHASE"  # achat ou dépense, payé comptant
+    SALE = "SALE"  # vente, encaissée comptant
+
+
+class OperationStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    SUBMITTED = "SUBMITTED"
+    VALIDATED = "VALIDATED"
+    REJECTED = "REJECTED"
+
+
+class Direction(str, enum.Enum):
+    IN = "IN"
+    OUT = "OUT"
+
+
+class Operation(Base):
+    __tablename__ = "operations"
+    __table_args__ = (
+        CheckConstraint("total >= 0", name="ck_operation_total_positive"),
+    )
+    # L'identifiant peut être fourni par l'appareil : un renvoi après coupure ne crée pas de doublon.
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    type: Mapped[OperationType] = mapped_column(Enum(OperationType, name="operation_type"))
+    status: Mapped[OperationStatus] = mapped_column(Enum(OperationStatus, name="operation_status"), default=OperationStatus.DRAFT, index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+    op_date: Mapped[date] = mapped_column(Date, index=True)  # date économique
+    paid_on: Mapped[date] = mapped_column(Date)  # date du règlement (comptant : total)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("treasury_accounts.id"))
+    currency: Mapped[Currency] = mapped_column(Enum(Currency, name="currency"))  # = devise du compte
+    total: Mapped[Decimal] = mapped_column(AMOUNT)  # recalculé par le serveur
+
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("activities.id"), index=True)
+    category: Mapped[str | None] = mapped_column(String(80))  # achats : semences, carburant, main-d'œuvre…
+    counterparty: Mapped[str | None] = mapped_column(String(120))  # client ou fournisseur, facultatif
+    note: Mapped[str | None] = mapped_column(String(1000))
+
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))  # qui a saisi
+    executor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("participants.id"))  # qui a réalisé
+    funder_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("participants.id"))  # qui a payé (achats)
+
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejection_reason: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    lines: Mapped[list["OperationLine"]] = relationship(
+        back_populates="operation", cascade="all, delete-orphan", order_by="OperationLine.position"
+    )
+
+
+class OperationLine(Base):
+    __tablename__ = "operation_lines"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_line_quantity_positive"),
+        CheckConstraint("unit_price >= 0", name="ck_line_price_positive"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    operation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("operations.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("products.id"), index=True)
+    label: Mapped[str] = mapped_column(String(200))
+    quantity: Mapped[Decimal] = mapped_column(AMOUNT)
+    unit_price: Mapped[Decimal] = mapped_column(AMOUNT)
+    amount: Mapped[Decimal] = mapped_column(AMOUNT)  # recalculé par le serveur
+
+    operation: Mapped[Operation] = relationship(back_populates="lines")
+
+
+class CashEntry(Base):
+    """Écriture de caisse créée à la validation ; une seule par opération."""
+
+    __tablename__ = "cash_entries"
+    __table_args__ = (CheckConstraint("amount >= 0", name="ck_cash_amount_positive"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    operation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("operations.id"), unique=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("treasury_accounts.id"), index=True)
+    direction: Mapped[Direction] = mapped_column(Enum(Direction, name="direction"))
+    amount: Mapped[Decimal] = mapped_column(AMOUNT)
+    paid_on: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

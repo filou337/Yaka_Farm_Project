@@ -131,3 +131,5 @@ def downgrade() -> None:
     op.drop_table('users')
     op.drop_table('projects')
     # ### end Alembic commands ###
+    for enum_name in ("effect", "scope", "action", "module", "profile"):
+        op.execute(f"DROP TYPE IF EXISTS {enum_name}")

@@ -5,6 +5,10 @@ import { ActivatePage } from './pages/ActivatePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MembersPage } from './pages/MembersPage'
+import { OperationDetailPage } from './pages/OperationDetailPage'
+import { OperationFormPage } from './pages/OperationFormPage'
+import { OperationsPage } from './pages/OperationsPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { WelcomePage } from './pages/WelcomePage'
 
 export default function App() {
@@ -27,6 +31,11 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/membres" element={<MembersPage />} />
+        <Route path="/operations" element={<OperationsPage />} />
+        <Route path="/operations/nouvelle" element={<OperationFormPage />} />
+        <Route path="/operations/:id" element={<OperationDetailPage />} />
+        <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
+        <Route path="/parametres" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

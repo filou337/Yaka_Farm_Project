@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { api, ApiError, TYPE_LABELS, type Operation, type OperationInput, type OperationType } from '../api'
+import { convertHint, formatMoney, parseDecimal, today } from '../format'
+import { useReferentials } from '../useReferentials'
+
+interface LineDraft {
+  key: number
+  product_id: string
+  label: string
+  quantity: string
+  unit_price: string
+}
+
+const PURCHASE_CATEGORIES = ['Semences et plants', 'Engrais et traitements', 'Main-d’œuvre', 'Carburant', 'Transport', 'Matériel', 'Alimentation animale', 'Autre']
+
+let lineKey = 0
+const emptyLine = (): LineDraft => ({ key: ++lineKey, product_id: '', label: '', quantity: '', unit_price: '' })
+
+export function OperationFormPage() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const refs = useReferentials()
+
+  const [existing, setExisting] = useState<Operation | null>(null)
+  const [type, setType] = useState<OperationType>(params.get('type') === 'PURCHASE' ? 'PURCHASE' : 'SALE')
+  const [opDate, setOpDate] = useState(today())
+  const [paidOn, setPaidOn] = useState('')
+  const [accountId, setAccountId] = useState('')
+  const [activityId, setActivityId] = useState('')
+  const [category, setCategory] = useState('')
+  const [counterparty, setCounterparty] = useState('')
+  const [executorId, setExecutorId] = useState('')
+  const [funderId, setFunderId] = useState('')
+  const [note, setNote] = useState('')
+  const [lines, setLines] = useState<LineDraft[]>([emptyLine()])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  // Identifiant fixé dès l'ouverture du formulaire : un double envoi ne crée pas de doublon.
+  const newId = useRef(crypto.randomUUID())
+
+  useEffect(() => {
+    if (!id) return
+    api
+      .operation(id)
+      .then((op) => {
+        setExisting(op)
+        setType(op.type)
+        setOpDate(op.op_date)
+        setPaidOn(op.paid_on !== op.op_date ? op.paid_on : '')
+        setAccountId(op.account_id)
+        setActivityId(op.activity_id ?? '')
+        setCategory(op.category ?? '')
+        setCounterparty(op.counterparty ?? '')
+        setExecutorId(op.executor_id ?? '')
+        setFunderId(op.funder_id ?? '')
+        setNote(op.note ?? '')
+        setLines(op.lines.map((l) => ({ key: ++lineKey, product_id: l.product_id ?? '', label: l.label, quantity: l.quantity, unit_price: l.unit_price })))
+      })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
+  }, [id])
+
+  const accounts = refs.accounts.filter((a) => a.active || a.id === accountId)
+  useEffect(() => {
+    if (!accountId && accounts.length === 1) setAccountId(accounts[0].id)
+  }, [accounts, accountId])
+
+  const account = refs.accounts.find((a) => a.id === accountId)
+  const currency = account?.currency ?? 'EUR'
+
+  // Aperçu du total (affichage seulement ; le serveur recalcule et arrondit).
+  const preview = useMemo(
+    () =>
+      lines.reduce((sum, l) => {
+        const q = parseDecimal(l.quantity)
+        const p = parseDecimal(l.unit_price)
+        return q && p ? sum + Number(q) * Number(p) : sum
+      }, 0),
+    [lines],
+  )
+
+  function updateLine(key: number, patch: Partial<LineDraft>) {
+    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  }
+
+  function buildInput(): OperationInput | string {
+    if (!accountId) return 'Choisissez la caisse ou le compte.'
+    const out = []
+    for (const [i, l] of lines.entries()) {
+      const quantity = parseDecimal(l.quantity)
+      const unit_price = parseDecimal(l.unit_price)
+      if (!quantity || Number(quantity) <= 0) return `Ligne ${i + 1} : quantité invalide.`
+      if (unit_price === null) return `Ligne ${i + 1} : prix invalide.`
+      if (type === 'SALE' && !l.product_id) return `Ligne ${i + 1} : choisissez un produit.`
+      if (!l.product_id && !l.label.trim()) return `Ligne ${i + 1} : indiquez un libellé.`
+      out.push({ product_id: l.product_id || null, label: l.label.trim(), quantity, unit_price })
+    }
+    return {
+      type,
+      op_date: opDate,
+      paid_on: paidOn || null,
+      account_id: accountId,
+      activity_id: activityId || null,
+      category: type === 'PURCHASE' ? category || null : null,
+      counterparty: counterparty.trim() || null,
+      note: note.trim() || null,
+      executor_id: executorId || null,
+      funder_id: type === 'PURCHASE' ? funderId || null : null,
+      lines: out,
+    }
+  }
+
+  async function save(e: FormEvent, andSubmit: boolean) {
+    e.preventDefault()
+    const input = buildInput()
+    if (typeof input === 'string') return setError(input)
+    setError('')
+    setBusy(true)
+    try {
+      let op = existing
+        ? await api.updateOperation(existing.id, existing.version, input)
+        : await api.createOperation({ ...input, id: newId.current })
+      if (andSubmit) op = await api.submitOperation(op.id, op.version)
+      navigate(`/operations/${op.id}`, { replace: true })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (refs.loading) return <p className="muted">Chargement…</p>
+
+  if (refs.accounts.length === 0) {
+    return (
+      <div className="card empty">
+        <h2>Aucune caisse ni compte</h2>
+        <p className="muted">Créez d’abord une caisse ou un compte dans les paramètres pour enregistrer des opérations.</p>
+        <Link to="/parametres" className="btn btn-primary">
+          Ouvrir les paramètres
+        </Link>
+      </div>
+    )
+  }
+
+  const hint = convertHint(preview, currency, refs.project?.cfa_currency ?? null)
+  const isSale = type === 'SALE'
+
+  return (
+    <form className="stack" onSubmit={(e) => save(e, false)}>
+      <div>
+        <Link to="/operations" className="btn btn-ghost back">
+          ← Opérations
+        </Link>
+        <h1>{existing ? `Modifier : ${TYPE_LABELS[type].toLowerCase()}` : isSale ? 'Nouvelle vente' : 'Nouvel achat'}</h1>
+        {existing?.rejection_reason && (
+          <p className="alert alert-error" role="note">
+            Refusée : {existing.rejection_reason}
+          </p>
+        )}
+      </div>
+
+      <div className="card form grid-2">
+        <label className="field">
+          Date de l’opération
+          <input type="date" required value={opDate} max={today()} onChange={(e) => setOpDate(e.target.value)} />
+        </label>
+        <label className="field">
+          {isSale ? 'Encaissé dans' : 'Payé depuis'}
+          <select required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <option value="">Choisir…</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.currency})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Activité
+          <select value={activityId} onChange={(e) => setActivityId(e.target.value)}>
+            <option value="">Non affectée</option>
+            {refs.activities.filter((a) => a.active || a.id === activityId).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!isSale && (
+          <label className="field">
+            Catégorie
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Choisir…</option>
+              {PURCHASE_CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          {isSale ? 'Client (facultatif)' : 'Fournisseur (facultatif)'}
+          <input maxLength={120} value={counterparty} onChange={(e) => setCounterparty(e.target.value)} />
+        </label>
+        <label className="field">
+          Réalisé par
+          <select value={executorId} onChange={(e) => setExecutorId(e.target.value)}>
+            <option value="">—</option>
+            {refs.participants.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!isSale && (
+          <label className="field">
+            Payé par (financeur)
+            <select value={funderId} onChange={(e) => setFunderId(e.target.value)}>
+              <option value="">Caisse du projet</option>
+              {refs.participants.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          Date du règlement (si différente)
+          <input type="date" value={paidOn} min={opDate} onChange={(e) => setPaidOn(e.target.value)} />
+        </label>
+      </div>
+
+      <div className="card form">
+        <h2>Lignes</h2>
+        {lines.map((l, i) => {
+          const product = refs.products.find((p) => p.id === l.product_id)
+          const q = parseDecimal(l.quantity)
+          const p = parseDecimal(l.unit_price)
+          return (
+            <fieldset key={l.key} className="line">
+              <legend className="sr-only">Ligne {i + 1}</legend>
+              <label className="field">
+                Produit{isSale ? '' : ' (facultatif)'}
+                <select value={l.product_id} onChange={(e) => updateLine(l.key, { product_id: e.target.value })}>
+                  <option value="">{isSale ? 'Choisir…' : 'Aucun'}</option>
+                  {refs.products.filter((x) => x.active || x.id === l.product_id).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name} ({x.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Libellé{l.product_id ? ' (facultatif)' : ''}
+                <input maxLength={200} value={l.label} placeholder={product?.name ?? ''} onChange={(e) => updateLine(l.key, { label: e.target.value })} />
+              </label>
+              <label className="field">
+                Quantité{product ? ` (${product.unit})` : ''}
+                <input inputMode="decimal" required value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} />
+              </label>
+              <label className="field">
+                Prix unitaire ({currency})
+                <input inputMode="decimal" required value={l.unit_price} onChange={(e) => updateLine(l.key, { unit_price: e.target.value })} />
+              </label>
+              <div className="line-total">
+                <span className="muted small">Montant</span>
+                <strong>{q && p ? formatMoney(Number(q) * Number(p), currency) : '—'}</strong>
+              </div>
+              {lines.length > 1 && (
+                <button type="button" className="btn btn-ghost" aria-label={`Retirer la ligne ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+                  Retirer
+                </button>
+              )}
+            </fieldset>
+          )
+        })}
+        <button type="button" className="btn btn-secondary add-line" onClick={() => setLines((ls) => [...ls, emptyLine()])}>
+          + Ajouter une ligne
+        </button>
+        <div className="total-row">
+          <span>Total</span>
+          <span className="metric">{formatMoney(preview, currency)}</span>
+          {hint && <span className="muted small">{hint}</span>}
+        </div>
+      </div>
+
+      <div className="card form">
+        <label className="field">
+          Note (facultatif)
+          <textarea maxLength={1000} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </div>
+
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="actions sticky-actions">
+        <button type="submit" className="btn btn-secondary" disabled={busy}>
+          Enregistrer le brouillon
+        </button>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={(e) => save(e, true)}>
+          {busy ? 'Envoi…' : 'Enregistrer et soumettre'}
+        </button>
+      </div>
+    </form>
+  )
+}

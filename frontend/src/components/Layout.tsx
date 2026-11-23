@@ -25,7 +25,9 @@ export function Layout() {
 
   const links = [
     { to: '/', label: 'Tableau de bord', icon: '▦', show: true },
+    { to: '/operations', label: 'Opérations', icon: '⇅', show: can(me, 'OPERATIONS:READ:SELF') },
     { to: '/membres', label: 'Membres', icon: '◎', show: can(me, 'ACCESS:READ:PROJECT') },
+    { to: '/parametres', label: 'Paramètres', icon: '⚙', show: can(me, 'OPERATIONS:READ:SELF') },
   ].filter((l) => l.show)
 
   return (
@@ -34,7 +36,7 @@ export function Layout() {
         <Logo />
         <nav aria-label="Navigation principale">
           {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end className="navlink">
+            <NavLink key={l.to} to={l.to} end={l.to === '/'} className="navlink">
               <span aria-hidden="true">{l.icon}</span> {l.label}
             </NavLink>
           ))}
@@ -69,7 +71,7 @@ export function Layout() {
 
       <nav className="bottomnav" aria-label="Navigation principale">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end className="bottomlink">
+          <NavLink key={l.to} to={l.to} end={l.to === '/'} className="bottomlink">
             <span aria-hidden="true">{l.icon}</span>
             {l.label}
           </NavLink>

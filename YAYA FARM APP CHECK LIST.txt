@@ -22,7 +22,7 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 ==================================================================================================================================================
 [?] Règles des apports : saisie de nouveaux apports active ou non en V1 ?
 [?] Droits des utilisateurs et du comptable sur les stocks
-[?] Pays d'Afrique concerné -> devise XOF ou XAF
+[?] Pays d'Afrique concerné -> devise XOF ou XAF (réglable dans Paramètres par Jordan, bloqué dès qu'une caisse CFA existe)
 [?] Budget (hébergement + domaine + compte Play ~ quelques € / mois + 25 $ une fois)
 [?] Date cible de livraison
 [?] Qui valide les opérations, qui le remplace, qui assure la maintenance
@@ -52,12 +52,13 @@ Socle
 [x] Journal d'audit (qui a fait quoi, quand)
 
 Fonctions métier
-[ ] Achats et dépenses au comptant (catégorie, activité, justificatif)
-[ ] Ventes au comptant
+[~] Achats et dépenses au comptant (catégorie, activité) FAIT ; justificatif (photo) À FAIRE
+[x] Ventes au comptant (brouillon -> soumise -> validée/refusée, écriture de caisse à la validation)
 [ ] Investissements et apports personnels (selon décision §1)
 [ ] Stocks : entrées, sorties, pertes, ajustements, coût moyen (CUMP)
-[ ] Activités agricoles et résultat par activité / campagne
-[ ] Conversion EUR <-> FCFA avec taux visible
+[~] Activités agricoles : création FAITE ; campagnes et résultat par activité À FAIRE
+[x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
+[~] Conversion EUR <-> FCFA : parité fixe affichée FAITE ; choix XOF/XAF dans Paramètres
 [ ] Tableaux de bord et KPI
 [ ] Espace "Comptes et finances" du comptable
 [ ] Import initial .xlsx / CSV (correspondance des colonnes, aperçu, contrôles, confirmation)

@@ -99,3 +99,8 @@ cd frontend && npm run build
 - Droits par profil : refus par défaut, refus explicite prioritaire, contrôle à chaque requête
 - Journal d'audit des actions sensibles
 - Interface installable (PWA) : accueil, connexion, activation, tableau de bord, membres
+- Achats et ventes au comptant : brouillon → soumise → validée ou refusée (avec motif) ; une opération validée est figée
+- Montants calculés par le serveur en décimal exact, arrondis à la devise (centimes en EUR, unités en FCFA)
+- Caisses et comptes en EUR ou FCFA (XOF/XAF choisi par l'administrateur principal), solde mis à jour à la validation
+- Activités agricoles et produits ; conversion indicative EUR ⇄ FCFA (1 EUR = 655,957 FCFA)
+- Protection contre les doublons (identifiant fourni par l'appareil) et contre les modifications concurrentes (version)
