@@ -1,0 +1,155 @@
+"""Comptes : création par un administrateur, activation par le titulaire, connexion, sessions."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.core import security
+from app.core.config import settings
+from app.models import Membership, Participant, Profile, Project, User, UserSession
+from app.services import audit
+from app.services.permissions import default_grants
+
+
+class AccountError(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _check_password(password: str) -> None:
+    if len(password) < security.MIN_PASSWORD_LENGTH:
+        raise AccountError("weak_password", f"Le mot de passe doit contenir au moins {security.MIN_PASSWORD_LENGTH} caractères.")
+
+
+@dataclass
+class CreatedMember:
+    membership: Membership
+    activation_token: str
+
+
+def create_member(
+    db: Session, *, project: Project, email: str, display_name: str, profile: Profile, actor: Membership | None
+) -> CreatedMember:
+    """Crée un compte inactif et renvoie le jeton d'activation à transmettre au titulaire."""
+    if profile == Profile.PRINCIPAL_ADMIN and actor is not None:
+        raise AccountError("forbidden_profile", "Le profil administrateur principal ne peut pas être attribué ici.")
+    if profile == Profile.ADMIN and actor is not None and actor.profile != Profile.PRINCIPAL_ADMIN:
+        raise AccountError("forbidden_profile", "Seul l'administrateur principal peut créer un administrateur.")
+
+    email = security.normalize_email(email)
+    if "@" not in email or len(email) > 254:
+        raise AccountError("invalid_email", "Adresse e-mail invalide.")
+    if db.scalar(select(User).where(User.email == email)):
+        raise AccountError("email_taken", "Un compte existe déjà avec cette adresse.")
+
+    token = security.new_token()
+    user = User(
+        email=email,
+        activation_token_hash=security.token_hash(token),
+        activation_expires_at=_now() + timedelta(hours=settings.activation_hours),
+    )
+    participant = Participant(project_id=project.id, display_name=display_name.strip())
+    membership = Membership(user=user, participant=participant, project_id=project.id, profile=profile)
+    actor_user_id = actor.user_id if actor else None
+    for grant in default_grants(profile):
+        grant.granted_by = actor_user_id
+        membership.grants.append(grant)
+    db.add(membership)
+    db.flush()
+    audit.record(
+        db, "member.created", project_id=project.id, actor_id=actor_user_id, entity="user", entity_id=user.id,
+        after={"email": email, "display_name": participant.display_name, "profile": profile.value},
+    )
+    return CreatedMember(membership=membership, activation_token=token)
+
+
+def activate(db: Session, *, token: str, password: str) -> User:
+    _check_password(password)
+    user = db.scalar(select(User).where(User.activation_token_hash == security.token_hash(token)))
+    if user is None or user.activation_expires_at is None or user.activation_expires_at < _now():
+        raise AccountError("invalid_token", "Lien d'activation invalide ou expiré. Demandez-en un nouveau à l'administrateur.")
+    user.password_hash = security.hash_password(password)
+    user.active = True
+    user.activation_token_hash = None
+    user.activation_expires_at = None
+    audit.record(db, "user.activated", actor_id=user.id, entity="user", entity_id=user.id)
+    return user
+
+
+@dataclass
+class OpenedSession:
+    token: str
+    csrf: str
+    session: UserSession
+
+
+def login(db: Session, *, email: str, password: str, personal_device: bool) -> OpenedSession:
+    email = security.normalize_email(email)
+    user = db.scalar(select(User).where(User.email == email))
+    if user and user.locked_until and user.locked_until > _now():
+        raise AccountError("locked", "Trop de tentatives. Réessayez dans quelques minutes.")
+    ok = security.verify_password(user.password_hash if user else None, password)
+    if not user or not ok or not user.active:
+        if user:
+            user.failed_logins += 1
+            if user.failed_logins >= settings.max_failed_logins:
+                user.locked_until = _now() + timedelta(minutes=settings.lockout_minutes)
+                user.failed_logins = 0
+            audit.record(db, "login.failed", actor_id=user.id, entity="user", entity_id=user.id)
+        raise AccountError("bad_credentials", "Adresse e-mail ou mot de passe incorrect.")
+
+    user.failed_logins = 0
+    user.locked_until = None
+    token, csrf = security.new_token(), security.new_token()
+    session = UserSession(
+        token_hash=security.token_hash(token),
+        csrf_hash=security.token_hash(csrf),
+        user_id=user.id,
+        personal_device=personal_device,
+        expires_at=_now() + timedelta(hours=settings.session_hours),
+    )
+    db.add(session)
+    audit.record(db, "login.succeeded", actor_id=user.id, entity="user", entity_id=user.id)
+    return OpenedSession(token=token, csrf=csrf, session=session)
+
+
+def session_from_token(db: Session, token: str) -> UserSession | None:
+    session = db.scalar(select(UserSession).where(UserSession.token_hash == security.token_hash(token)))
+    if session is None or session.revoked_at is not None or session.expires_at < _now():
+        return None
+    return session
+
+
+def logout(db: Session, session: UserSession) -> None:
+    session.revoked_at = _now()
+    audit.record(db, "logout", actor_id=session.user_id, entity="session", entity_id=session.id)
+
+
+def membership_for(db: Session, user_id) -> Membership | None:
+    # V1 : un seul projet par utilisateur.
+    return db.scalar(
+        select(Membership)
+        .where(Membership.user_id == user_id)
+        .options(selectinload(Membership.grants), selectinload(Membership.user), selectinload(Membership.participant))
+    )
+
+
+def bootstrap(db: Session, *, project_name: str, email: str, display_name: str, password: str) -> Membership:
+    """Crée le projet et l'administrateur principal. Refuse si un projet existe déjà."""
+    if db.scalar(select(Project)):
+        raise AccountError("already_bootstrapped", "Le projet est déjà initialisé.")
+    _check_password(password)
+    project = Project(name=project_name)
+    db.add(project)
+    db.flush()
+    created = create_member(db, project=project, email=email, display_name=display_name, profile=Profile.PRINCIPAL_ADMIN, actor=None)
+    activate(db, token=created.activation_token, password=password)
+    return created.membership

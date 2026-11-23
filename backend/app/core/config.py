@@ -1,0 +1,16 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="YAKA_", env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka"
+    # En production (HTTPS) : True. En local (http://localhost) : False.
+    cookie_secure: bool = True
+    session_hours: int = 12
+    activation_hours: int = 72
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+
+
+settings = Settings()

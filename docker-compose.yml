@@ -1,0 +1,19 @@
+# Base de données locale pour le développement.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: yaka
+      POSTGRES_PASSWORD: yaka_dev
+      POSTGRES_DB: yaka
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yaka"]
+      interval: 2s
+      retries: 20
+volumes:
+  pgdata:

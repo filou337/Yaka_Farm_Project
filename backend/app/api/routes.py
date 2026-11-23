@@ -1,0 +1,102 @@
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, Context, current_context, require
+from app.api.schemas import ActivateIn, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut
+from app.core.config import settings
+from app.db import get_db
+from app.models import Action, Membership, Module, Project
+from app.services import accounts
+from app.services.permissions import effective_permissions
+
+router = APIRouter(prefix="/api")
+
+
+def _fail(db: Session, err: accounts.AccountError, status: int = 400):
+    # On valide quand même la transaction : compteur d'échecs et audit doivent être conservés.
+    db.commit()
+    raise HTTPException(status, {"code": err.code, "message": err.message})
+
+
+def _me(db: Session, membership: Membership) -> MeOut:
+    project = db.get(Project, membership.project_id)
+    return MeOut(
+        user_id=membership.user_id,
+        email=membership.user.email,
+        display_name=membership.participant.display_name,
+        profile=membership.profile,
+        project_id=project.id,
+        project_name=project.name,
+        permissions=effective_permissions(membership),
+    )
+
+
+@router.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+@router.post("/auth/login")
+def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> MeOut:
+    try:
+        opened = accounts.login(db, email=body.email, password=body.password, personal_device=body.personal_device)
+    except accounts.AccountError as err:
+        _fail(db, err, 423 if err.code == "locked" else 401)
+    db.commit()
+    max_age = settings.session_hours * 3600
+    response.set_cookie(SESSION_COOKIE, opened.token, max_age=max_age, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/api")
+    # Lisible par le JavaScript de la page (double soumission), mais inutile sans le cookie de session.
+    response.set_cookie(CSRF_COOKIE, opened.csrf, max_age=max_age, httponly=False, secure=settings.cookie_secure, samesite="strict", path="/")
+    return _me(db, accounts.membership_for(db, opened.session.user_id))
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(response: Response, ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -> None:
+    accounts.logout(db, db.merge(ctx.session))
+    db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/api")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+
+
+@router.post("/auth/activate", status_code=204)
+def activate(body: ActivateIn, db: Session = Depends(get_db)) -> None:
+    try:
+        accounts.activate(db, token=body.token, password=body.password)
+    except accounts.AccountError as err:
+        _fail(db, err)
+    db.commit()
+
+
+@router.get("/auth/me")
+def me(ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -> MeOut:
+    return _me(db, ctx.membership)
+
+
+@router.get("/members")
+def list_members(ctx: Context = Depends(require(Module.ACCESS, Action.READ)), db: Session = Depends(get_db)) -> list[MemberOut]:
+    rows = db.scalars(
+        select(Membership)
+        .where(Membership.project_id == ctx.membership.project_id)
+        .options(selectinload(Membership.user), selectinload(Membership.participant))
+    ).all()
+    return sorted(
+        (MemberOut(user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile, active=m.user.active) for m in rows),
+        key=lambda m: m.display_name.lower(),
+    )
+
+
+@router.post("/members", status_code=201)
+def create_member(body: MemberIn, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberCreatedOut:
+    project = db.get(Project, ctx.membership.project_id)
+    try:
+        created = accounts.create_member(db, project=project, email=body.email, display_name=body.display_name, profile=body.profile, actor=ctx.membership)
+    except accounts.AccountError as err:
+        db.rollback()
+        raise HTTPException(409 if err.code == "email_taken" else 400, {"code": err.code, "message": err.message})
+    db.commit()
+    m = created.membership
+    return MemberCreatedOut(
+        user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile, active=False,
+        activation_token=created.activation_token,
+    )

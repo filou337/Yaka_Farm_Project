@@ -6,7 +6,7 @@ Choix retenus (23/11/2026) :
   - Technique  : PWA (React + FastAPI + PostgreSQL) emballée pour Android en "Trusted Web Activity" (TWA)
                  -> un seul code pour PC, téléphone et Play Store
   - Dév        : Philippe + Claude
-Légende : [x] fait   [ ] à faire   [?] décision à prendre
+Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
@@ -44,11 +44,12 @@ Légende : [x] fait   [ ] à faire   [?] décision à prendre
 3. DÉVELOPPEMENT DE L'APPLICATION (V1)
 ==================================================================================================================================================
 Socle
-[ ] Initialiser le projet : frontend React + TypeScript + Vite, backend FastAPI, PostgreSQL (Docker en local)
-[ ] Modèle de données + migrations (utilisateurs, rôles, activités, opérations, stocks, apports, audit)
-[ ] Authentification : comptes créés par l'admin, activation en ligne, mot de passe oublié
-[ ] Gestion des droits : lecture / saisie / validation / export / partage, délégation par Jordan
-[ ] Journal d'audit (qui a fait quoi, quand)
+[x] Initialiser le projet : frontend React + TypeScript + Vite, backend FastAPI, PostgreSQL (Docker en local)
+[~] Modèle de données + migrations : identité, droits, sessions, audit FAITS ; activités, opérations, stocks, apports À FAIRE
+[x] Authentification : comptes créés par l'admin, activation en ligne
+[ ] Mot de passe oublié (nouveau lien par l'admin ; envoi d'e-mail plus tard)
+[~] Gestion des droits : moteur + droits par profil FAITS ; écran de délégation par Jordan À FAIRE
+[x] Journal d'audit (qui a fait quoi, quand)
 
 Fonctions métier
 [ ] Achats et dépenses au comptant (catégorie, activité, justificatif)
@@ -63,7 +64,7 @@ Fonctions métier
 [ ] Exports autorisés
 
 PWA et hors ligne
-[ ] Manifeste web (nom, icônes 192 et 512 px, couleurs, mode "standalone")
+[x] Manifeste web (nom, icônes 192 et 512 px, couleurs, mode "standalone")
 [ ] Service worker : chargement hors ligne
 [ ] IndexedDB : données autorisées, brouillons, file d'envoi
 [ ] Synchronisation + gestion des conflits (le serveur reste la référence)

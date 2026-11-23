@@ -1,0 +1,84 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ApiError } from '../api'
+import { useAuth } from '../auth'
+import { Logo } from '../components/Logo'
+
+export function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [personal, setPersonal] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await login(email, password, personal)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="auth">
+      <header className="welcome-top">
+        <Logo />
+        <Link to="/" className="btn btn-ghost">
+          Retour à l’accueil
+        </Link>
+      </header>
+      <div className="auth-grid">
+        <div className="auth-intro">
+          <p className="eyebrow">Bienvenue dans votre espace</p>
+          <h1 className="display">
+            Le projet avance.
+            <br />
+            Gardons le cap ensemble.
+          </h1>
+          <p className="muted">Vos informations financières restent accessibles selon les droits de votre compte.</p>
+        </div>
+        <form className="card form" onSubmit={submit} noValidate>
+          <div>
+            <h2>Connexion</h2>
+            <p className="muted small">Utilisez le compte créé par votre administrateur.</p>
+          </div>
+          <label className="field">
+            Adresse e-mail
+            <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="field">
+            Mot de passe
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
+            Appareil personnel (permettra le travail hors ligne)
+          </label>
+          {error && (
+            <p className="alert alert-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>
+            {busy ? 'Connexion…' : 'Se connecter'}
+          </button>
+          <p className="muted small">Mot de passe oublié ? Demandez un nouveau lien à votre administrateur.</p>
+        </form>
+      </div>
+    </div>
+  )
+}

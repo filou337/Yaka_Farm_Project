@@ -54,3 +54,48 @@ Ouvrir `Yaka_Farm_Maquette.html` dans un navigateur. Aucune installation n'est n
 ## Contexte
 
 Environ 20 utilisateurs, en France et en Afrique. Porteur du projet : Philippe Roumbo.
+
+## Développement
+
+Structure du code :
+
+```
+backend/    API FastAPI + SQLAlchemy + Alembic (Python 3.13)
+frontend/   PWA React + TypeScript + Vite
+docker-compose.yml   PostgreSQL 17 local (port 5434)
+```
+
+### Premier lancement
+
+```bash
+# 1. Base de données
+docker compose up -d
+
+# 2. Backend
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env
+.venv/bin/alembic upgrade head
+.venv/bin/python -m app.cli bootstrap --email jordan@exemple.fr --name "Jordan"   # crée le projet + l'admin principal
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# 3. Frontend (autre terminal)
+cd frontend
+npm install
+npm run dev      # http://localhost:5173
+```
+
+### Tests
+
+```bash
+cd backend && .venv/bin/python -m pytest
+cd frontend && npm run build
+```
+
+### Ce qui fonctionne déjà
+
+- Création des comptes par un administrateur, puis activation par lien (valable 72 h, à usage unique)
+- Connexion par session sécurisée (cookie HttpOnly, protection CSRF, verrouillage après 5 échecs)
+- Droits par profil : refus par défaut, refus explicite prioritaire, contrôle à chaque requête
+- Journal d'audit des actions sensibles
+- Interface installable (PWA) : accueil, connexion, activation, tableau de bord, membres
