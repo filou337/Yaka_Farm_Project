@@ -1,6 +1,7 @@
 async function build() {
  const {tokens,typography,gaps,radii,components,boards} = design;
  const page = figma.currentPage;
+ if (!Object.keys(yakaIcons).length) { figma.closePlugin("Préparez les icônes avec node preparer-icones.cjs, puis relancez le générateur."); return; }
  if (page.children.some(n=>n.getPluginData("yaka-kit")==="1")) {
   figma.closePlugin("Le kit est déjà présent sur cette page."); return;
  }
@@ -11,6 +12,26 @@ async function build() {
   fonts[role] = candidates.find(f=>available.some(a=>a.fontName.family===f.family&&a.fontName.style===f.style)) || candidates[2];
   await figma.loadFontAsync(fonts[role]);
  }
+ const boska = available.find(({fontName:f})=>f.family==="Boska"&&f.style==="Variable")?.fontName
+  || available.find(({fontName:f})=>f.family==="Boska"&&f.style==="Regular")?.fontName;
+ const gambarino = available.find(({fontName:f})=>f.family==="Gambarino"&&f.style==="Regular")?.fontName;
+ const hasWeightAxis = boska && typeof figma.getFontFamilyVariationAxes==="function"
+  && figma.getFontFamilyVariationAxes("Boska")?.includes("wght");
+ const fontFallbacks = [];
+ fonts.Boska600 = fonts.Bold;
+ fonts.Gambarino = fonts.Regular;
+ if (hasWeightAxis) {
+  try {
+   const font = {...boska,variationSettings:{wght:600}};
+   await figma.loadFontAsync(font);
+   fonts.Boska600 = font;
+  } catch { fontFallbacks.push("Boska Variable 600"); }
+ } else fontFallbacks.push("Boska Variable 600");
+ if (gambarino) {
+  try { await figma.loadFontAsync(gambarino); fonts.Gambarino=gambarino; }
+  catch { fontFallbacks.push("Gambarino"); }
+ } else fontFallbacks.push("Gambarino");
+ if (fonts.Regular.family!=="Satoshi") fontFallbacks.push("Satoshi");
  const collection = figma.variables.createVariableCollection("Yaka Farm / Fondations");
  const mode = collection.defaultModeId;
  collection.renameMode(mode,"Forêt");
@@ -24,7 +45,8 @@ async function build() {
  }
  for (const [key,[fontSize,lineHeight,weight]] of Object.entries(typography)) {
   const style=figma.createTextStyle();
-  style.name="Yaka Farm / "+key;style.fontName=fonts[weight];style.fontSize=fontSize;
+  const displayNames={DisplayBoska:"Accueil / Boska 600",DisplayGambarino:"Accueil / Gambarino 400"};
+  style.name="Yaka Farm / "+(displayNames[key]||key);style.fontName=fonts[weight];style.fontSize=fontSize;
   style.lineHeight={unit:"PIXELS",value:lineHeight};styles[key]=style;
  }
  const paint = key => figma.variables.setBoundVariableForPaint({type:"SOLID",color:rgb(tokens[key])},"color",variables[key]);
@@ -43,6 +65,9 @@ async function build() {
     if(prop)values[prop]=value;
    }
    if(Object.keys(values).length)node.setProperties(values);
+  } else if(spec.type==="icon"){
+   node=figma.createNodeFromSvg('<svg xmlns="http://www.w3.org/2000/svg" width="'+spec.w+'" height="'+spec.h+'" viewBox="0 0 24 24">'+iconPaths(yakaIcons[spec.key],tokens[spec.fill])+'</svg>');
+   parent.appendChild(node);node.name=spec.name;
   } else if(spec.type==="text"){
    node=figma.createText();parent.appendChild(node);node.name=spec.name;
    node.fontName=styles[spec.style].fontName;await node.setTextStyleIdAsync(styles[spec.style].id);
@@ -94,7 +119,7 @@ async function build() {
   const item=await draw(page,spec);item.x=startX+placements[i][0];item.y=placements[i][1];exported.push(item);
  }
  page.selection=exported;figma.viewport.scrollAndZoomIntoView([exported[0],exported[2]]);
- figma.closePlugin(fonts.Regular.family==="Satoshi"?"Kit Yaka Farm créé.":"Kit créé avec Inter en remplacement de Satoshi.");
+ figma.closePlugin(fontFallbacks.length?"Kit créé. Polices de secours utilisées pour : "+fontFallbacks.join(", "):"Kit Yaka Farm créé.");
  } catch(error){figma.closePlugin("Création interrompue : "+error.message);}
 }
 build().catch(error=>figma.closePlugin("Impossible de créer le kit : "+error.message));

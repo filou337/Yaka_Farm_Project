@@ -6,7 +6,7 @@ const tokens = {
  "state/info":"#A8D3ED","chart/in":"#94C9A2","chart/out":"#BC9D60","art/sage":"#7BA785","art/field":"#4C6850"
 };
 const typography = {
- Display:[56,64,"Bold"], H1:[36,44,"Bold"], H2:[26,34,"Bold"], H3:[20,28,"Bold"],
+ Display:[56,64,"Bold"], DisplayBoska:[46,54,"Boska600"], DisplayGambarino:[46,54,"Gambarino"], H1:[36,44,"Bold"], H2:[26,34,"Bold"], H3:[20,28,"Bold"],
  Body:[16,24,"Regular"], Label:[14,20,"Medium"], Caption:[12,16,"Medium"], Metric:[32,40,"Bold"]
 };
 const gaps = [4,8,12,16,24,32,48,64];
@@ -16,6 +16,7 @@ const label = (name,x,y,value,style="Body",fill="text/main") => ({type:"text",na
 const line = (name,x,y,w,fill="border/subtle") => box(name,x,y,w,1,fill);
 const frame = (name,x,y,w,h,fill,children=[],r=0) => ({type:"frame",name,x,y,w,h,fill,r,children});
 const instance = (key,x,y,overrides={}) => ({type:"instance",key,x,y,overrides});
+const icon = (key,x,y,w,fill="text/muted") => ({type:"icon",name:"Icône / "+key,key,x,y,w,h:w,fill});
 const components = [];
 function variant(group, properties, w, h, children, options={}) {
  const key = group + "/" + properties;
@@ -43,52 +44,64 @@ for (const state of ["Vide","Saisi","Focus","Erreur","Désactivé"]) {
   label("Aide",0,70,state==="Erreur"?"Le montant doit être positif.":"Devise d’origine conservée.","Caption",state==="Erreur"?"state/error":"text/muted")
  ]);
 }
-for (const [state,value,color] of [
- ["Connecté","●  Connecté","state/success"],["Hors ligne","◌  Hors ligne","state/warning"],["À synchroniser","↻  À synchroniser","state/info"],
- ["Conflit","!  Conflit à résoudre","state/error"],["Brouillon","○  Brouillon","text/muted"],["À valider","◷  À valider","state/warning"],
- ["Validé","✓  Validé","state/success"],["Refusé","×  Refusé","state/error"],["Vérification requise","!  Vérification requise","state/warning"]
-]) variant("Retour/Statut","État="+state,160,32,[label("Libellé",10,8,value,"Caption",color)],{fill:"surface/raised",r:16});
-for (const state of ["Repos","Actif","Focus"]) variant("Navigation/Lien","État="+state,176,44,[
- label("Icône",12,12,state==="Actif"?"◆":"◇","Label",state==="Actif"?"action/default":"text/muted"),
- label("Libellé",36,12,"Vue d’ensemble","Label")
+for (const [state,value,color,glyph] of [
+ ["Connecté","Connecté","state/success","Wifi"],["Hors ligne","Hors ligne","state/warning","WifiOff"],
+ ["À synchroniser","À synchroniser","state/info","RefreshCw01"],["Conflit","Conflit à résoudre","state/error","AlertCircle"],
+ ["Brouillon","Brouillon","text/muted","MinusCircle"],["À valider","À valider","state/warning","Clock"],
+ ["Validé","Validé","state/success","CheckCircle"],["Refusé","Refusé","state/error","XCircle"],
+ ["Vérification requise","Vérification requise","state/warning","AlertCircle"]
+]) variant("Retour/Statut","État="+state,160,32,[icon(glyph,10,8,16,color),label("Libellé",32,8,value,"Caption",color)],{fill:"surface/raised",r:16});
+const destinations = [["Vue d’ensemble","Grid01"],["Opérations","Receipt"],["Stocks","Package"],
+ ["Investissements","TrendUp01"],["Imports","UploadCloud01"],["Autorisations","ShieldTick"]];
+const navKey = (name,state) => "Destination="+name+", État="+state;
+for (const [name,glyph] of destinations) for (const state of ["Repos","Actif","Focus"]) variant("Navigation/Lien",navKey(name,state),176,44,[
+ icon(glyph,8,10,24,state==="Actif"?"action/default":"text/muted"),
+ label("Libellé",39,12,name,"Label")
 ],{fill:state==="Actif"?"surface/raised":null,stroke:state==="Focus"?"focus/ring":undefined,r:8});
+variant("Action/Nouvelle opération","Format=Bureau",178,44,[
+ icon("Plus",10,12,20,"action/ink"),label("Libellé",36,12,"Nouvelle opération","Label","action/ink")
+],{fill:"action/default",r:8});
+variant("Filtres/Devise","État=Repos",178,44,[
+ label("Libellé",16,12,"Devise · EUR","Label"),icon("ChevronDown",145,12,20,"text/main")
+],{fill:"surface/raised",stroke:"border/control",r:8});
 
 const primary="Action/Bouton/Type=Primaire, État=Repos";
 const secondary="Action/Bouton/Type=Secondaire, État=Repos";
 const connected="Retour/Statut/État=Connecté";
 const offline="Retour/Statut/État=Hors ligne";
-const navActive="Navigation/Lien/État=Actif";
-const navDefault="Navigation/Lien/État=Repos";
 variant("Navigation/Barre outils","Format=Bureau",1120,64,[
  label("Marque",20,18,"yaka farm","H3","action/default"),label("Fil d’Ariane",176,22,"Gestion  /  Vue d’ensemble","Label","text/muted"),
- instance(connected,576,16),instance(secondary,748,10,{Libellé:"Devise · EUR  ⌄"}),instance(primary,934,10,{Libellé:"+ Nouvelle opération"})
+ instance(connected,576,16),instance("Filtres/Devise/État=Repos",748,10),instance("Action/Nouvelle opération/Format=Bureau",934,10)
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Barre outils","Format=Mobile",390,60,[
- label("Marque",16,16,"yaka farm","H3","action/default"),instance(offline,212,14),label("Menu",164,19,"☰","H3")
+ label("Marque",16,16,"yaka farm","H3","action/default"),instance(offline,212,14),icon("Menu01",166,18,24,"text/main")
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Latérale","Format=Bureau",200,510,[
  label("Section",12,12,"ESPACE DE GESTION","Caption","text/muted"),
- ...["Vue d’ensemble","Opérations","Stocks","Investissements","Imports","Autorisations"].map((name,i)=>instance(i===0?navActive:navDefault,12,40+i*48,{Libellé:name})),
+ ...destinations.map(([name],i)=>instance("Navigation/Lien/"+navKey(name,i===0?"Actif":"Repos"),12,40+i*48)),
  line("Séparation",12,356,176),label("Profil",16,372,"Jordan · Administrateur","Label","text/muted")
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Barre basse","Format=Mobile",358,56,[
- ...["Accueil","Opérations","Stocks","Plus"].map((name,i)=>label("Onglet "+name,14+i*88,18,name,"Caption",i===0?"action/default":"text/muted"))
+ ...[["Accueil","Home01"],["Opérations","Receipt"],["Stocks","Package"],["Plus","DotsHorizontal"]].flatMap(([name,glyph],i)=>{
+  const ink=i===0?"action/default":"text/muted";
+  return [icon(glyph,32+i*90,4,24,ink),label("Onglet "+name,[23,105,205,301][i],32,name,"Caption",ink)];
+ })
 ],{fill:"surface/panel",r:12});
-variant("Filtres/Période","État=Repos",210,44,[label("Libellé",12,12,"30 derniers jours  ⌄","Label")],{fill:"surface/raised",r:8});
+variant("Filtres/Période","État=Repos",210,44,[label("Libellé",12,12,"30 derniers jours","Label"),icon("ChevronDown",178,12,20,"text/main")],{fill:"surface/raised",r:8});
 variant("Données/Carte KPI","État=Repos",248,112,[
  label("Indicateur",16,12,"Trésorerie disponible","Label","text/muted"),label("Valeur",16,35,"8 600 €","Metric"),label("Détail",16,82,"Voir les mouvements →","Caption","action/default")
 ],{fill:"surface/panel",r:12,stroke:"border/subtle"});
 variant("Données/Ligne","État=Repos",616,52,[
  label("Opération",12,16,"Récolte et vente","Label"),label("Activité",224,16,"Maraîchage","Label","text/muted"),
- label("Montant",392,16,"+ 125 000 XOF","Label","state/success"),label("Statut",530,16,"✓ Validé","Caption","state/success"),
+ label("Montant",392,16,"+ 125 000 XOF","Label","state/success"),icon("CheckCircle",526,16,16,"state/success"),label("Statut",548,16,"Validé","Caption","state/success"),
  line("Séparateur",0,51,616)
 ],{fill:"surface/panel"});
 variant("Retour/Bannière","État=Hors ligne",358,76,[
- label("Titre",12,9,"Hors ligne · 1 saisie sur cet appareil","Label","state/warning"),
+ icon("WifiOff",12,10,20,"state/warning"),label("Titre",40,9,"Hors ligne · 1 saisie sur cet appareil","Label","state/warning"),
  label("Détail",12,35,"Dernière synchronisation : 10 h 42","Caption","text/muted")
 ],{fill:"surface/raised",r:12,stroke:"state/warning"});
 variant("Retour/Bannière","État=Conflit",358,76,[
- label("Titre",12,9,"Conflit · l’opération a changé","Label","state/error"),
+ icon("AlertCircle",12,10,20,"state/error"),label("Titre",40,9,"Conflit · l’opération a changé","Label","state/error"),
  label("Détail",12,35,"Comparer les deux versions","Caption","text/muted")
 ],{fill:"surface/raised",r:12,stroke:"state/error"});
 variant("Formulaire/Import","État=Contrôle",440,124,[
@@ -117,8 +130,11 @@ board("01 — Fondations",1120,1000,[
    box("Échantillon",8,8,176,34,key,8,"border/subtle"),label("Nom",9,48,key,"Caption"),label("Code HEX",9,67,value,"Caption","text/muted")
   ],8);
  }),
- label("Titre typo",40,644,"Typographie · Satoshi","H2"),
- label("Display",40,686,"La terre. Les chiffres.","Display"),
+ label("Titre typo",40,644,"Typographie · Titres d’accueil","H2"),
+ label("Boska / Légende",42,690,"CHOIX PRINCIPAL  ·  BOSKA VARIABLE 600","Caption","action/default"),
+ label("Boska / Titre",40,716,"La terre. Les chiffres.","DisplayBoska"),
+ label("Gambarino / Légende",574,690,"ALTERNATIVE  ·  GAMBARINO REGULAR","Caption","action/default"),
+ label("Gambarino / Titre",572,716,"La terre. Les chiffres.","DisplayGambarino"),
  label("Corps",42,775,"Pilotage financier des activités agricoles.","Body","text/muted"),
  label("Montant",42,819,"125 000 XOF  ·  1 250,00 €","Metric"),
  label("Règles",42,887,"Espacement 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64  ·  Rayons 8 / 12 / 16 / 24","Label","text/muted"),

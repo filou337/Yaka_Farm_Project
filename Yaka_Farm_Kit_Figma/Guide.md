@@ -1,14 +1,34 @@
 # Yaka Farm · Charte graphique Forêt
 
+## Activer les icônes Untitled UI Line
+
+Décompresser le ZIP. Avec Node.js, npm et tar disponibles, ouvrir un terminal dans le dossier du kit et lancer :
+
+```bash
+node preparer-icones.cjs
+```
+
+Cette commande récupère la collection officielle et met à jour `Planches/`, `Apercu.html` et `code.js`. Après préparation, les icônes sont intégrées en calques vectoriels dans les composants et les planches. Le ZIP fourni contient les emplacements et le script. Les tracés officiels sont téléchargés dans ta copie locale selon la [licence Untitled UI](https://www.untitledui.com/license).
+
+Les destinations de navigation ont chacune les états Repos, Actif et Focus. Les pictogrammes suivent le gris sauge au repos et le vert menthe à l’état actif. La navigation utilise 24 px, les actions 20 px et les badges réseau 16 px. Les libellés de statut restent visibles.
+
+| Usage | Nom dans Untitled UI |
+|---|---|
+| Tableau de bord / Opérations / Stocks | grid-01 / receipt / package |
+| Investissements / Imports / Autorisations | trend-up-01 / upload-cloud-01 / shield-tick |
+| Connecté / Hors ligne / À synchroniser | wifi / wifi-off / refresh-cw-01 |
+| Conflit / À valider / Validé | alert-circle / clock / check-circle |
+| Ajouter / Menu / Dérouler | plus / menu-01 / chevron-down |
+
 ## Ouvrir dans Figma
 
 ### Figma dans le navigateur Linux
 
-Décompresser le ZIP et ouvrir un fichier Figma Design vierge. Glisser les quatre fichiers de `Planches/` sur le canevas. Les formes arrivent comme éléments vectoriels. L’import SVG donne une base graphique organisée en groupes. Recréer les styles, les composants, les variantes et les contraintes nécessaires à partir de `tokens.json` et des planches. Vérifier les textes après import et utiliser Inter si Satoshi n’est pas disponible dans le fichier. Ouvrir `Apercu.html` pour consulter l’intégralité de la charte sans Figma.
+Une fois les icônes préparées, ouvrir un fichier Figma Design vierge. Glisser les quatre fichiers de `Planches/` sur le canevas. Les formes arrivent comme éléments vectoriels. L’import SVG donne une base graphique organisée en groupes. Recréer les styles, les composants, les variantes et les contraintes nécessaires à partir de `tokens.json` et des planches. Vérifier les textes après import et utiliser Inter si Satoshi n’est pas disponible dans le fichier. Ouvrir `Apercu.html` pour consulter l’intégralité de la charte sans Figma.
 
 ### Générer les composants natifs sur Mac ou Windows
 
-1. Installer [Satoshi](https://www.fontshare.com/fonts/satoshi) depuis Fontshare, puis relancer Figma Desktop.
+1. Exécuter la commande de préparation ci-dessus, puis installer [Boska Variable](https://www.fontshare.com/fonts/boska), [Gambarino](https://www.fontshare.com/fonts/gambarino) et [Satoshi](https://www.fontshare.com/fonts/satoshi) depuis Fontshare, puis relancer Figma Desktop.
 2. Dans Figma Design, ouvrir un fichier de travail vierge. Aller dans **Plugins → Development → Import plugin from manifest**, puis sélectionner `manifest.json`.
 3. Si Figma demande un identifiant de développement, choisir **Development → New Plugin**, garder le manifest et son identifiant générés par Figma et remplacer le script qu’il désigne par le `code.js` du kit.
 4. Lancer **Yaka Farm — Kit graphique** depuis le menu Development. Les fondations, les exemples et les composants maîtres sont placés sur la page active. Les variantes et instances sont éditables. Inter sert de police de secours.
@@ -21,10 +41,10 @@ La palette reprend les couleurs unies de la capture. Le fond forêt `#171E1A` in
 
 ## Typographie
 
-- **Satoshi**, choisie pour ses formes géométriques et conviviales. Regular pour les textes courants, Medium pour les commandes, Bold pour titres et indicateurs.
-- **General Sans**, variante plus neutre pour des tableaux très denses.
-- **Cabinet Grotesk**, variante expressive pour les grands titres de la page d’accueil.
-- **Inter**, police de secours lorsque Satoshi ne peut pas être chargée dans Figma.
+- **Boska Variable 600** est le choix principal pour les grands titres d’accueil. Dans Figma, régler l’axe Weight à 600. Fontshare fournit ce poids via la version variable.
+- **Gambarino Regular 400** est l’alternative pour ces mêmes titres, avec un rendu plus éditorial.
+- **Satoshi** sert aux écrans de gestion, y compris leurs titres, boutons, tableaux et chiffres. **Inter** sert de police de secours si Satoshi est indisponible.
+- Le générateur crée les styles `Yaka Farm / Accueil / Boska 600` et `Yaka Farm / Accueil / Gambarino 400`. Il signale les polices de secours. `Typographie.png` montre les deux familles réelles, même si les polices ne sont pas installées dans Figma.
 
 Les styles du kit couvrent Display 56/64, H1 36/44, H2 26/34, H3 20/28, Body 16/24, Label 14/20, Caption 12/16 et Metric 32/40. Aligner les montants à droite dans les tableaux. Afficher la devise d’origine, séparer les milliers par des espaces et garder le code XOF ou XAF selon le pays configuré. Vérifier la disponibilité des chiffres tabulaires dans la police livrée avant d’activer cette option.
 
