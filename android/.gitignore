@@ -1,0 +1,19 @@
+# Clé de signature et mots de passe : JAMAIS sur GitHub (sauvegarde hors ligne, voir DEPLOIEMENT.md)
+*.keystore
+*.jks
+*.pepk
+# Projet Android généré par Bubblewrap
+app/
+gradle/
+build/
+.gradle/
+*.aab
+*.apk
+local.properties
+gradlew
+gradlew.bat
+build.gradle
+settings.gradle
+gradle.properties
+manifest-checksum.txt
+store_icon.png

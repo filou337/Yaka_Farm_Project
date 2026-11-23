@@ -65,6 +65,8 @@ frontend/   PWA React + TypeScript + Vite
 docker-compose.yml   PostgreSQL 17 local (port 5434)
 ```
 
+> **Mise en ligne :** voir [`DEPLOIEMENT.md`](DEPLOIEMENT.md) (serveur, HTTPS, sauvegardes, application Android).
+
 ### Premier lancement
 
 ```bash

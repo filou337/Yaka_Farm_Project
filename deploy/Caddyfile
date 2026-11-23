@@ -1,0 +1,51 @@
+# Yaka Farm — serveur web de production.
+# HTTPS automatique (Let's Encrypt) pour {$DOMAIN}. Avec DOMAIN=localhost : certificat local de test.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# Scripts uniquement depuis le site ; polices Satoshi/Boska depuis Fontshare.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://api.fontshare.com; font-src 'self' https://cdn.fontshare.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		-Server
+	}
+
+	# API : taille des envois limitée (imports de 5 Mo maximum)
+	handle /api/* {
+		request_body {
+			max_size 6MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# Lien entre le site et l'application Android (Trusted Web Activity)
+	handle /.well-known/assetlinks.json {
+		root * /srv
+		header Content-Type "application/json"
+		file_server
+	}
+
+	# Interface : fichiers versionnés en cache long, le reste toujours revérifié
+	handle {
+		root * /srv
+		@immutable path /assets/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		@fresh path / /index.html /sw.js /registerSW.js /manifest.webmanifest
+		header @fresh Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

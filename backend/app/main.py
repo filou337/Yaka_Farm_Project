@@ -5,8 +5,17 @@ from app.api.finance_routes import router as finance_router
 from app.api.import_routes import router as import_router
 from app.api.routes import router
 from app.api.stock_routes import router as stock_router
+from app.core.config import settings
 
-app = FastAPI(title="Yaka Farm API", version="0.1.0")
+# En production, la documentation interactive n'est pas publiée (elle révélerait toutes les routes).
+_docs = settings.env != "production"
+app = FastAPI(
+    title="Yaka Farm API",
+    version="1.0.0",
+    docs_url="/api/docs" if _docs else None,
+    redoc_url=None,
+    openapi_url="/api/openapi.json" if _docs else None,
+)
 app.include_router(router)
 app.include_router(finance_router)
 app.include_router(stock_router)

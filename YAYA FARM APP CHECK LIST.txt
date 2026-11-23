@@ -33,9 +33,9 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 2. COMPTES ET INFRASTRUCTURE
 ==================================================================================================================================================
 [ ] Acheter un nom de domaine (ex. yakafarm.fr) - obligatoire pour la TWA
-[ ] Choisir un hébergeur en Europe (RGPD) : serveur pour l'API + PostgreSQL managé + stockage de fichiers privé
-[ ] HTTPS sur le domaine (certificat Let's Encrypt ou fourni par l'hébergeur)
-[ ] Sauvegardes automatiques de la base et des fichiers + test de restauration
+[ ] Choisir un hébergeur en Europe (RGPD) : un VPS suffit (2 vCPU / 4 Go, Debian 12) — tout tourne en Docker, voir DEPLOIEMENT.md
+[~] HTTPS : configuré (Caddy + Let's Encrypt automatique, testé en local) — à activer avec le vrai domaine
+[~] Sauvegardes : quotidiennes, 14 jours (testé) + script de restauration — reste la copie hors serveur et un test de restauration réel
 [ ] Adresse e-mail du projet (contact@...) pour le support et le Play Store
 [ ] Créer le compte Google Play Console (25 $), vérification d'identité (pièce d'identité, téléphone, adresse)
 [ ] Activer la double authentification sur GitHub, Google et l'hébergeur
@@ -77,7 +77,7 @@ PWA et hors ligne
 
 Qualité et sécurité
 [ ] Tests automatiques sur les règles financières, les droits et la synchronisation
-[ ] Intégration continue GitHub Actions (tests à chaque push)
+[x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
 [ ] Revue de sécurité (OWASP : injections, droits, sessions, fichiers déposés)
 [~] Rendu vérifié sur écran de téléphone (390 px) en simulation
 [ ] Tests sur de vrais téléphones Android du terrain (France ET Afrique), avec coupures réseau
@@ -94,12 +94,12 @@ Qualité et sécurité
 ==================================================================================================================================================
 5. EMBALLAGE ANDROID (TWA)
 ==================================================================================================================================================
-[ ] Installer Bubblewrap (ou utiliser PWABuilder.com) et générer le projet Android depuis l'URL de la PWA
+[~] Bubblewrap : configuration prête (android/twa-manifest.json) — à lancer une fois le site en ligne
 [ ] Nom du paquet définitif (ex. fr.yakafarm.app) - NE PLUS LE CHANGER ensuite
 [ ] Cibler le niveau d'API Android exigé par Google au moment de la publication
 [ ] Créer la clé d'envoi (upload key) et la sauvegarder en lieu sûr (+ mot de passe) - hors de GitHub !
 [ ] Activer "Play App Signing" dans la Play Console
-[ ] Publier le fichier /.well-known/assetlinks.json sur le domaine avec l'empreinte SHA-256 de la clé Play
+[~] /.well-known/assetlinks.json servi par le site — empreinte SHA-256 de la clé Play à y coller
      (sinon l'app s'ouvre avec une barre d'adresse comme un navigateur)
 [ ] Générer le fichier .aab (Android App Bundle) signé
 [ ] Tester l'app installée : pas de barre d'adresse, hors ligne OK, connexion OK

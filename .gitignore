@@ -13,3 +13,7 @@ dev-dist/
 *.jks
 # Divers
 .DS_Store
+
+# Production
+.env.prod
+backups/

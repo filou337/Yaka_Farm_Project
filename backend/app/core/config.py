@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="YAKA_", env_file=".env", extra="ignore")
 
+    env: str = "development"  # "production" sur le serveur
     database_url: str = "postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka"
     # En production (HTTPS) : True. En local (http://localhost) : False.
     cookie_secure: bool = True
