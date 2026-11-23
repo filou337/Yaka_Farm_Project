@@ -102,6 +102,7 @@ export interface OperationInput {
   paid_on: string | null
   account_id: string
   activity_id: string | null
+  location_id: string | null
   category: string | null
   counterparty: string | null
   note: string | null
@@ -124,6 +125,55 @@ export interface Operation extends Omit<OperationInput, 'lines' | 'paid_on'> {
   rejection_reason: string | null
   created_at: string
   lines: Line[]
+}
+
+export interface Location { id: string; name: string; active: boolean }
+export type MovementKind = 'PURCHASE' | 'SALE' | 'HARVEST' | 'LOSS' | 'ADJUSTMENT'
+export interface StockBalance {
+  product_id: string
+  product_name: string
+  unit: string
+  location_id: string
+  location_name: string
+  quantity: string
+  value: string
+  unit_cost: string
+}
+export interface ProductStock {
+  product_id: string
+  product_name: string
+  unit: string
+  quantity: string
+  value: string
+  alert_threshold: string | null
+  low: boolean
+}
+export interface StockState { valuation_currency: Currency; balances: StockBalance[]; products: ProductStock[] }
+export interface StockMovement {
+  id: string
+  product_id: string
+  location_id: string
+  kind: MovementKind
+  direction: 'IN' | 'OUT'
+  quantity: string
+  unit_cost: string
+  value: string
+  operation_line_id: string | null
+  mov_date: string
+  reason: string | null
+  author_id: string
+}
+export interface MovementInput {
+  id?: string
+  kind: 'HARVEST' | 'LOSS' | 'ADJUSTMENT'
+  product_id: string
+  location_id: string
+  mov_date: string
+  quantity?: string
+  counted_quantity?: string
+  value?: string
+  currency?: Currency
+  reason?: string
 }
 
 export interface OperationFilters { type?: OperationType; status?: OperationStatus; activity_id?: string; from?: string; to?: string }
@@ -162,6 +212,17 @@ export const api = {
   validateOperation: (id: string, version: number) => request<Operation>('POST', `/operations/${id}/validate`, { version }),
   rejectOperation: (id: string, version: number, reason: string) =>
     request<Operation>('POST', `/operations/${id}/reject`, { version, reason }),
+
+  locations: () => request<Location[]>('GET', '/locations'),
+  createLocation: (name: string) => request<Location>('POST', '/locations', { name }),
+  stocks: () => request<StockState>('GET', '/stocks'),
+  movements: (f: { product_id?: string; location_id?: string } = {}) => {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()
+    return request<StockMovement[]>('GET', `/stock-movements${q ? `?${q}` : ''}`)
+  },
+  createMovement: (body: MovementInput) => request<StockMovement>('POST', '/stock-movements', body),
+  setThreshold: (productId: string, alert_threshold: string | null) =>
+    request<{ ok: boolean }>('PATCH', `/products/${productId}/threshold`, { alert_threshold }),
 }
 
 export const can = (me: Me, permission: string) => me.permissions.includes(permission)
@@ -179,4 +240,12 @@ export const STATUS_LABELS: Record<OperationStatus, string> = {
   SUBMITTED: 'À valider',
   VALIDATED: 'Validée',
   REJECTED: 'Refusée',
+}
+
+export const MOVEMENT_LABELS: Record<MovementKind, string> = {
+  PURCHASE: 'Achat',
+  SALE: 'Vente',
+  HARVEST: 'Récolte',
+  LOSS: 'Perte',
+  ADJUSTMENT: 'Inventaire',
 }

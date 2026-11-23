@@ -12,10 +12,10 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
-    Activity, CashEntry, Currency, Direction, Membership, Operation, OperationLine, OperationStatus,
-    OperationType, Participant, Product, Project, TreasuryAccount,
+    Activity, CashEntry, Currency, Direction, Location, Membership, MovementKind, Operation, OperationLine,
+    OperationStatus, OperationType, Participant, Product, Project, TreasuryAccount,
 )
-from app.services import audit, money
+from app.services import audit, money, stocks
 
 
 class OperationError(Exception):
@@ -42,6 +42,7 @@ class OperationInput:
     lines: list[LineInput]
     paid_on: date | None = None
     activity_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
     category: str | None = None
     counterparty: str | None = None
     note: str | None = None
@@ -66,6 +67,7 @@ def _snapshot(op: Operation) -> dict:
     return {
         "type": op.type.value, "status": op.status.value, "op_date": op.op_date.isoformat(),
         "currency": op.currency.value, "total": str(op.total), "account_id": str(op.account_id),
+        "location_id": str(op.location_id) if op.location_id else None,
         "lines": [{"label": l.label, "quantity": str(l.quantity), "unit_price": str(l.unit_price)} for l in op.lines],
     }
 
@@ -78,6 +80,11 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
     activity = _in_project(db, Activity, data.activity_id, project_id, "Activité")
     if activity is not None and not activity.active:
         raise OperationError("inactive_activity", "Cette activité est archivée.")
+    location = _in_project(db, Location, data.location_id, project_id, "Lieu de stockage")
+    if location is not None and not location.active:
+        raise OperationError("inactive_location", "Ce lieu de stockage est archivé.")
+    if data.type == OperationType.SALE and location is None:
+        raise OperationError("location_required", "Indiquez le lieu de stockage d'où sortent les produits vendus.")
     _in_project(db, Participant, data.executor_id, project_id, "Exécutant")
     _in_project(db, Participant, data.funder_id, project_id, "Financeur")
     if data.paid_on is not None and data.paid_on < data.op_date:
@@ -98,6 +105,7 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
     op.account_id = account.id
     op.currency = currency
     op.activity_id = data.activity_id
+    op.location_id = data.location_id
     op.category = (data.category or "").strip() or None
     op.counterparty = (data.counterparty or "").strip() or None
     op.note = (data.note or "").strip() or None
@@ -201,12 +209,29 @@ def validate(db: Session, actor: Membership, op_id: uuid.UUID, base_version: int
     _check_version(op, base_version)
     if op.status != OperationStatus.SUBMITTED:
         raise OperationError("bad_status", "Seule une opération soumise peut être validée.", 409)
-    account = db.get(TreasuryAccount, op.account_id, with_for_update=True)
-    if account.currency != op.currency:
-        raise OperationError("currency_mismatch", "La devise du compte ne correspond plus à celle de l'opération.", 409)
     # Contrôle de cohérence : le total enregistré doit correspondre aux lignes.
     if sum((l.amount for l in op.lines), Decimal(0)) != op.total:
         raise OperationError("inconsistent_total", "Total incohérent avec les lignes.", 409)
+    # Effets sur les stocks : sorties pour une vente, entrées pour un achat de produit stocké.
+    if op.location_id is not None:
+        kind = MovementKind.SALE if op.type == OperationType.SALE else MovementKind.PURCHASE
+        direction = Direction.OUT if op.type == OperationType.SALE else Direction.IN
+        reqs = [
+            stocks.MoveRequest(
+                product_id=l.product_id, location_id=op.location_id, direction=direction, kind=kind,
+                quantity=l.quantity, mov_date=op.op_date, operation_line_id=l.id,
+                value=l.amount if direction == Direction.IN else None, currency=op.currency,
+            )
+            for l in op.lines if l.product_id is not None
+        ]
+        try:
+            stocks.apply_moves(db, op.project_id, actor.user_id, reqs)
+        except stocks.StockError as e:
+            raise OperationError(e.code, e.message, e.status) from e
+    # Ordre des verrous : opération, soldes de stock, puis compte de trésorerie.
+    account = db.get(TreasuryAccount, op.account_id, with_for_update=True)
+    if account.currency != op.currency:
+        raise OperationError("currency_mismatch", "La devise du compte ne correspond plus à celle de l'opération.", 409)
     db.add(CashEntry(
         project_id=op.project_id, operation_id=op.id, account_id=op.account_id,
         direction=Direction.IN if op.type == OperationType.SALE else Direction.OUT,

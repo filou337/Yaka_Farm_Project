@@ -104,3 +104,6 @@ cd frontend && npm run build
 - Caisses et comptes en EUR ou FCFA (XOF/XAF choisi par l'administrateur principal), solde mis à jour à la validation
 - Activités agricoles et produits ; conversion indicative EUR ⇄ FCFA (1 EUR = 655,957 FCFA)
 - Protection contre les doublons (identifiant fourni par l'appareil) et contre les modifications concurrentes (version)
+- Stocks par produit et lieu, valorisés au coût moyen pondéré (CUMP) en EUR : récoltes, pertes, inventaires,
+  sorties automatiques à la validation d'une vente, entrées à la validation d'un achat ; jamais de stock négatif,
+  y compris en cas de validations simultanées ; seuils d'alerte de stock bas

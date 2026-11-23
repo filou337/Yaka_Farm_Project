@@ -90,6 +90,8 @@ export function OperationDetailPage() {
           <dd>{account ? `${account.name} (${account.currency})` : '—'}</dd>
           <dt>Date du règlement</dt>
           <dd>{formatDate(op.paid_on)}</dd>
+          <dt>{op.type === 'SALE' ? 'Sorti du stock de' : 'Entré en stock à'}</dt>
+          <dd>{refs.locations.find((l) => l.id === op.location_id)?.name ?? '—'}</dd>
           <dt>Activité</dt>
           <dd>{activity?.name ?? 'Non affectée'}</dd>
           {op.category && (

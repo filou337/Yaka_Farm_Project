@@ -29,6 +29,7 @@ export function OperationFormPage() {
   const [paidOn, setPaidOn] = useState('')
   const [accountId, setAccountId] = useState('')
   const [activityId, setActivityId] = useState('')
+  const [locationId, setLocationId] = useState('')
   const [category, setCategory] = useState('')
   const [counterparty, setCounterparty] = useState('')
   const [executorId, setExecutorId] = useState('')
@@ -51,6 +52,7 @@ export function OperationFormPage() {
         setPaidOn(op.paid_on !== op.op_date ? op.paid_on : '')
         setAccountId(op.account_id)
         setActivityId(op.activity_id ?? '')
+        setLocationId(op.location_id ?? '')
         setCategory(op.category ?? '')
         setCounterparty(op.counterparty ?? '')
         setExecutorId(op.executor_id ?? '')
@@ -86,6 +88,7 @@ export function OperationFormPage() {
 
   function buildInput(): OperationInput | string {
     if (!accountId) return 'Choisissez la caisse ou le compte.'
+    if (type === 'SALE' && !locationId) return 'Choisissez le lieu de stockage d’où sortent les produits.'
     const out = []
     for (const [i, l] of lines.entries()) {
       const quantity = parseDecimal(l.quantity)
@@ -102,6 +105,7 @@ export function OperationFormPage() {
       paid_on: paidOn || null,
       account_id: accountId,
       activity_id: activityId || null,
+      location_id: locationId || null,
       category: type === 'PURCHASE' ? category || null : null,
       counterparty: counterparty.trim() || null,
       note: note.trim() || null,
@@ -187,6 +191,18 @@ export function OperationFormPage() {
               </option>
             ))}
           </select>
+        </label>
+        <label className="field">
+          {isSale ? 'Sorti du stock de' : 'Entré en stock à (produits seulement)'}
+          <select required={isSale} value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+            <option value="">{isSale ? 'Choisir…' : 'Pas d’entrée en stock'}</option>
+            {refs.locations.filter((l) => l.active || l.id === locationId).map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          {isSale && refs.locations.length === 0 && <span className="muted small">Aucun lieu : créez-en un dans Paramètres.</span>}
         </label>
         {!isSale && (
           <label className="field">

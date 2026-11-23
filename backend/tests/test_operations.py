@@ -18,12 +18,15 @@ def setup(admin):
     xof = admin.post("/api/treasury-accounts", json={"name": "Caisse terrain", "currency": "XOF", "opening_balance": "0", "opening_date": "2026-01-01"}).json()
     activity = admin.post("/api/activities", json={"name": "Maraîchage"}).json()
     product = admin.post("/api/products", json={"name": "Tomates", "unit": "kg"}).json()
-    return {"eur": eur["id"], "xof": xof["id"], "activity": activity["id"], "product": product["id"]}
+    location = admin.post("/api/locations", json={"name": "Magasin"}).json()
+    r = admin.post("/api/stock-movements", json={"kind": "HARVEST", "product_id": product["id"], "location_id": location["id"], "mov_date": "2026-11-01", "quantity": "100"})
+    assert r.status_code == 201, r.text
+    return {"eur": eur["id"], "xof": xof["id"], "activity": activity["id"], "product": product["id"], "location": location["id"]}
 
 
 def sale(setup, account="xof", qty="10", price="500", **extra):
     return {
-        "type": "SALE", "op_date": "2026-11-20", "account_id": setup[account], "activity_id": setup["activity"],
+        "type": "SALE", "op_date": "2026-11-20", "account_id": setup[account], "activity_id": setup["activity"], "location_id": setup["location"],
         "lines": [{"product_id": setup["product"], "quantity": qty, "unit_price": price}], **extra,
     }
 

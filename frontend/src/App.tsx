@@ -9,6 +9,7 @@ import { OperationDetailPage } from './pages/OperationDetailPage'
 import { OperationFormPage } from './pages/OperationFormPage'
 import { OperationsPage } from './pages/OperationsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { StocksPage } from './pages/StocksPage'
 import { WelcomePage } from './pages/WelcomePage'
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/operations/:id" element={<OperationDetailPage />} />
         <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
         <Route path="/parametres" element={<SettingsPage />} />
+        <Route path="/stocks" element={<StocksPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

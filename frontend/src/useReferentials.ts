@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError, type Activity, type Participant, type Product, type ProjectInfo, type TreasuryAccount } from './api'
+import { api, ApiError, type Activity, type Location, type Participant, type Product, type ProjectInfo, type TreasuryAccount } from './api'
 
 export interface Referentials {
   project: ProjectInfo | null
@@ -7,9 +7,10 @@ export interface Referentials {
   activities: Activity[]
   products: Product[]
   participants: Participant[]
+  locations: Location[]
 }
 
-const EMPTY: Referentials = { project: null, accounts: [], activities: [], products: [], participants: [] }
+const EMPTY: Referentials = { project: null, accounts: [], activities: [], products: [], participants: [], locations: [] }
 
 /** Charge les listes de référence (comptes, activités, produits, personnes). */
 export function useReferentials() {
@@ -19,14 +20,15 @@ export function useReferentials() {
 
   const reload = useCallback(async () => {
     try {
-      const [project, accounts, activities, products, participants] = await Promise.all([
+      const [project, accounts, activities, products, participants, locations] = await Promise.all([
         api.project(),
         api.accounts(),
         api.activities(),
         api.products(),
         api.participants(),
+        api.locations(),
       ])
-      setData({ project, accounts, activities, products, participants })
+      setData({ project, accounts, activities, products, participants, locations })
       setError('')
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')

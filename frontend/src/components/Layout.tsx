@@ -26,6 +26,7 @@ export function Layout() {
   const links = [
     { to: '/', label: 'Tableau de bord', icon: '▦', show: true },
     { to: '/operations', label: 'Opérations', icon: '⇅', show: can(me, 'OPERATIONS:READ:SELF') },
+    { to: '/stocks', label: 'Stocks', icon: '▤', show: can(me, 'STOCKS:READ:PROJECT') },
     { to: '/membres', label: 'Membres', icon: '◎', show: can(me, 'ACCESS:READ:PROJECT') },
     { to: '/parametres', label: 'Paramètres', icon: '⚙', show: can(me, 'OPERATIONS:READ:SELF') },
   ].filter((l) => l.show)

@@ -89,6 +89,7 @@ class OperationIn(BaseModel):
     paid_on: date | None = None
     account_id: uuid.UUID
     activity_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
     category: Annotated[str, Field(max_length=80)] | None = None
     counterparty: Annotated[str, Field(max_length=120)] | None = None
     note: Annotated[str, Field(max_length=1000)] | None = None
@@ -135,6 +136,7 @@ class OperationOut(BaseModel):
     currency: Currency
     total: Num
     activity_id: uuid.UUID | None
+    location_id: uuid.UUID | None
     category: str | None
     counterparty: str | None
     note: str | None

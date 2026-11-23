@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    JSON, CheckConstraint, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, UniqueConstraint, func,
+    JSON, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -172,6 +172,7 @@ class Product(Base):
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     unit: Mapped[str] = mapped_column(String(20))  # kg, sac, litre, pièce…
+    alert_threshold: Mapped[Decimal | None] = mapped_column(AMOUNT)  # alerte si le stock total passe dessous
     active: Mapped[bool] = mapped_column(default=True)
 
 
@@ -225,6 +226,8 @@ class Operation(Base):
     total: Mapped[Decimal] = mapped_column(AMOUNT)  # recalculé par le serveur
 
     activity_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("activities.id"), index=True)
+    # Lieu de stockage : sortie de stock pour une vente, entrée pour un achat de produit stocké.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("locations.id"))
     category: Mapped[str | None] = mapped_column(String(80))  # achats : semences, carburant, main-d'œuvre…
     counterparty: Mapped[str | None] = mapped_column(String(120))  # client ou fournisseur, facultatif
     note: Mapped[str | None] = mapped_column(String(1000))
@@ -276,3 +279,77 @@ class CashEntry(Base):
     amount: Mapped[Decimal] = mapped_column(AMOUNT)
     paid_on: Mapped[date] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------------------
+# Stocks (Architecture §6 et §7) — valorisation au coût unitaire moyen pondéré (CUMP)
+# ---------------------------------------------------------------------------
+
+UNIT_COST = Numeric(28, 10)  # précision supérieure pour les coûts unitaires
+
+# Les valeurs de stock sont tenues dans une seule devise de référence : l'euro.
+# Les montants en FCFA y sont convertis à la parité fixe (1 EUR = 655,957 FCFA).
+STOCK_VALUATION_CURRENCY = Currency.EUR
+
+
+class Location(Base):
+    __tablename__ = "locations"
+    __table_args__ = (UniqueConstraint("project_id", "name"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class MovementKind(str, enum.Enum):
+    PURCHASE = "PURCHASE"  # entrée liée à un achat validé
+    SALE = "SALE"  # sortie liée à une vente validée
+    HARVEST = "HARVEST"  # entrée de récolte ou de production
+    LOSS = "LOSS"  # perte, casse, péremption
+    ADJUSTMENT = "ADJUSTMENT"  # écart d'inventaire (entrée ou sortie)
+
+
+class StockMovement(Base):
+    """Mouvement immuable : on ne le modifie ni ne le supprime ; on corrige par un nouveau mouvement."""
+
+    __tablename__ = "stock_movements"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_movement_quantity_positive"),
+        CheckConstraint("value >= 0", name="ck_movement_value_positive"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
+    location_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("locations.id"))
+    kind: Mapped[MovementKind] = mapped_column(Enum(MovementKind, name="movement_kind"))
+    direction: Mapped[Direction] = mapped_column(Enum(Direction, name="direction"))
+    quantity: Mapped[Decimal] = mapped_column(AMOUNT)
+    unit_cost: Mapped[Decimal] = mapped_column(UNIT_COST)  # en EUR
+    value: Mapped[Decimal] = mapped_column(AMOUNT)  # en EUR
+    # Un mouvement issu d'une ligne d'opération n'est jamais recréé (unicité).
+    operation_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("operation_lines.id"), unique=True)
+    mov_date: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str | None] = mapped_column(String(500))
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+Index("ix_stock_movements_product_location", StockMovement.product_id, StockMovement.location_id)
+
+
+class StockBalance(Base):
+    """Solde courant par produit et lieu ; ligne verrouillée avant toute consommation."""
+
+    __tablename__ = "stock_balances"
+    __table_args__ = (
+        UniqueConstraint("product_id", "location_id"),
+        CheckConstraint("quantity >= 0", name="ck_balance_no_negative_stock"),
+        CheckConstraint("value >= 0", name="ck_balance_value_positive"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
+    location_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("locations.id"))
+    quantity: Mapped[Decimal] = mapped_column(AMOUNT, default=Decimal(0))
+    value: Mapped[Decimal] = mapped_column(AMOUNT, default=Decimal(0))  # en EUR
+    version: Mapped[int] = mapped_column(Integer, default=0)

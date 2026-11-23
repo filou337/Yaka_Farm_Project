@@ -31,11 +31,13 @@ export function SettingsPage() {
   const [account, setAccount] = useState({ name: '', currency: 'EUR' as Currency, opening_balance: '0', opening_date: today() })
   const [activity, setActivity] = useState('')
   const [product, setProduct] = useState({ name: '', unit: 'kg' })
+  const [location, setLocation] = useState('')
 
   if (!me) return null
   const isPrincipal = me.profile === 'PRINCIPAL_ADMIN'
   const canFinance = can(me, 'FINANCE:WRITE:PROJECT')
   const canOps = can(me, 'OPERATIONS:WRITE:PROJECT')
+  const canStocks = can(me, 'STOCKS:WRITE:PROJECT')
   const cfa = refs.project?.cfa_currency ?? null
 
   function submitAccount(e: FormEvent) {
@@ -183,6 +185,27 @@ export function SettingsPage() {
           )}
         </section>
       </div>
+
+      <section className="card form">
+        <h2>Lieux de stockage</h2>
+        <ul className="chips">
+          {refs.locations.map((l) => (
+            <li key={l.id}>{l.name}</li>
+          ))}
+          {refs.locations.length === 0 && <li className="muted">Aucun lieu</li>}
+        </ul>
+        {canStocks && (
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void run(() => api.createLocation(location), () => setLocation('')) }}>
+            <label className="field grow">
+              <span className="sr-only">Nouveau lieu</span>
+              <input required maxLength={120} placeholder="Magasin, champ nord…" value={location} onChange={(e) => setLocation(e.target.value)} />
+            </label>
+            <button type="submit" className="btn btn-secondary" disabled={busy || !location.trim()}>
+              Ajouter
+            </button>
+          </form>
+        )}
+      </section>
     </div>
   )
 }

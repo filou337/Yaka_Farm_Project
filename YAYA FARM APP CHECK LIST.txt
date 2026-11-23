@@ -55,7 +55,8 @@ Fonctions métier
 [~] Achats et dépenses au comptant (catégorie, activité) FAIT ; justificatif (photo) À FAIRE
 [x] Ventes au comptant (brouillon -> soumise -> validée/refusée, écriture de caisse à la validation)
 [ ] Investissements et apports personnels (selon décision §1)
-[ ] Stocks : entrées, sorties, pertes, ajustements, coût moyen (CUMP)
+[x] Stocks : entrées, sorties, pertes, inventaire, coût moyen (CUMP), lieux, seuils d'alerte
+[?] Droits sur les stocks : pour l'instant Jordan seul (refus par défaut pour comptable et membres)
 [~] Activités agricoles : création FAITE ; campagnes et résultat par activité À FAIRE
 [x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
 [~] Conversion EUR <-> FCFA : parité fixe affichée FAITE ; choix XOF/XAF dans Paramètres

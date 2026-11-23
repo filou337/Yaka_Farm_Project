@@ -200,3 +200,14 @@ tr:last-child td { border-bottom: 0; }
   .sticky-actions { bottom: 72px; }
   .metric-lg { font-size: 32px; line-height: 40px; }
 }
+
+/* Stocks */
+.kpi.compact { padding: 16px 20px; }
+.alert-warn { background: rgba(233, 200, 134, .1); color: var(--warning); border: 1px solid rgba(233, 200, 134, .35); }
+.alert-ok-inline { background: rgba(148, 201, 162, .1); color: var(--success); border: 1px solid rgba(148, 201, 162, .35); }
+.btn-sm { min-height: 32px; padding: 0 10px; font-size: 14px; }
+.segmented { display: inline-flex; align-self: flex-start; padding: 4px; gap: 4px; border-radius: var(--r-md); background: var(--surface-canvas); border: 1px solid var(--border-subtle); }
+.segmented button { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font: 500 15px var(--font); cursor: pointer; }
+.segmented button.active { background: var(--surface-raised); color: var(--action); }
+.threshold-edit { display: inline-flex; gap: 6px; }
+.threshold-edit input { width: 90px; min-height: 32px; padding: 0 8px; border-radius: var(--r-sm); background: var(--surface-canvas); color: var(--text-main); border: 1px solid var(--border-control); font: 400 14px var(--font); text-align: right; }

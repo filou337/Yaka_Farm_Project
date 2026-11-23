@@ -138,7 +138,7 @@ def create_account(body: s.AccountIn, ctx: Context = Depends(require(Module.FINA
 
 def _to_input(body: s.OperationIn) -> operations.OperationInput:
     return operations.OperationInput(
-        type=body.type, op_date=body.op_date, paid_on=body.paid_on, account_id=body.account_id, activity_id=body.activity_id,
+        type=body.type, op_date=body.op_date, paid_on=body.paid_on, account_id=body.account_id, activity_id=body.activity_id, location_id=body.location_id,
         category=body.category, counterparty=body.counterparty, note=body.note, executor_id=body.executor_id, funder_id=body.funder_id,
         lines=[operations.LineInput(label=l.label, quantity=l.quantity, unit_price=l.unit_price, product_id=l.product_id) for l in body.lines],
     )
