@@ -35,6 +35,7 @@ export default function App() {
         <Route path="/operations" element={<OperationsPage />} />
         <Route path="/operations/nouvelle" element={<OperationFormPage />} />
         <Route path="/operations/:id" element={<OperationDetailPage />} />
+        <Route path="/operations/locale/:id" element={<OperationFormPage key="local" local />} />
         <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
         <Route path="/parametres" element={<SettingsPage />} />
         <Route path="/stocks" element={<StocksPage />} />

@@ -30,6 +30,16 @@ def test_account_locks_after_repeated_failures():
     assert login(c, ADMIN_EMAIL, ADMIN_PASSWORD).status_code == 423
 
 
+def test_personal_device_flag_follows_session():
+    c = make_client()
+    r = c.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD, "personal_device": True})
+    assert r.json()["personal_device"] is True and r.json()["offline_days"] == 7
+    assert c.get("/api/auth/me").json()["personal_device"] is True
+    shared = make_client()
+    login(shared, ADMIN_EMAIL, ADMIN_PASSWORD)
+    assert shared.get("/api/auth/me").json()["personal_device"] is False
+
+
 def test_me_requires_session():
     assert make_client().get("/api/auth/me").status_code == 401
 

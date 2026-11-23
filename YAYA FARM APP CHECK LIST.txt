@@ -67,10 +67,12 @@ Fonctions métier
 
 PWA et hors ligne
 [x] Manifeste web (nom, icônes 192 et 512 px, couleurs, mode "standalone")
-[ ] Service worker : chargement hors ligne
-[ ] IndexedDB : données autorisées, brouillons, file d'envoi
-[ ] Synchronisation + gestion des conflits (le serveur reste la référence)
-[ ] Expiration de l'accès hors ligne (7 jours proposés)
+[x] Service worker : chargement hors ligne (testé : appli rechargée sans réseau)
+[x] IndexedDB : référentiels, opérations récentes, file d'envoi (appareil personnel uniquement)
+[x] Synchronisation : envoi au retour du réseau, sans doublon, saisies refusées gardées pour correction
+[ ] Hors ligne pour les mouvements de stock et la consultation des stocks
+[?] Chiffrement des données locales (prévu par l'architecture si le pilote le confirme)
+[x] Expiration de l'accès hors ligne (7 jours, rappel au 5e jour)
 [ ] Vérifier le score PWA avec Lighthouse (installable, hors ligne OK)
 
 Qualité et sécurité

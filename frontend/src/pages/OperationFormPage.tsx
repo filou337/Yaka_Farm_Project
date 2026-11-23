@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, ApiError, TYPE_LABELS, type Operation, type OperationInput, type OperationType } from '../api'
+import { api, ApiError, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationType } from '../api'
+import { useAuth } from '../auth'
+import { db, type OutboxEntry } from '../offline/db'
+import { discard, queueOperation } from '../offline/sync'
 import { convertHint, formatMoney, parseDecimal, today } from '../format'
 import { useReferentials } from '../useReferentials'
 
@@ -17,8 +20,11 @@ const PURCHASE_CATEGORIES = ['Semences et plants', 'Engrais et traitements', 'Ma
 let lineKey = 0
 const emptyLine = (): LineDraft => ({ key: ++lineKey, product_id: '', label: '', quantity: '', unit_price: '' })
 
-export function OperationFormPage() {
+export function OperationFormPage({ local = false }: { local?: boolean }) {
   const { id } = useParams()
+  const { me } = useAuth()
+  const [localEntry, setLocalEntry] = useState<OutboxEntry | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const refs = useReferentials()
@@ -41,15 +47,11 @@ export function OperationFormPage() {
   // Identifiant fixé dès l'ouverture du formulaire : un double envoi ne crée pas de doublon.
   const newId = useRef(crypto.randomUUID())
 
-  useEffect(() => {
-    if (!id) return
-    api
-      .operation(id)
-      .then((op) => {
-        setExisting(op)
-        setType(op.type)
+  /** Pré-remplit le formulaire depuis une opération du serveur ou une saisie locale. */
+  function prefill(op: OperationInput) {
+    setType(op.type)
         setOpDate(op.op_date)
-        setPaidOn(op.paid_on !== op.op_date ? op.paid_on : '')
+        setPaidOn(op.paid_on && op.paid_on !== op.op_date ? op.paid_on : '')
         setAccountId(op.account_id)
         setActivityId(op.activity_id ?? '')
         setLocationId(op.location_id ?? '')
@@ -59,9 +61,30 @@ export function OperationFormPage() {
         setFunderId(op.funder_id ?? '')
         setNote(op.note ?? '')
         setLines(op.lines.map((l) => ({ key: ++lineKey, product_id: l.product_id ?? '', label: l.label, quantity: l.quantity, unit_price: l.unit_price })))
+  }
+
+  useEffect(() => {
+    if (!id) return
+    if (local) {
+      // Saisie pas encore envoyée : elle se corrige sur l'appareil.
+      db.outbox
+        .get(id)
+        .then((entry) => {
+          if (!entry) return setError('Cette saisie a déjà été envoyée ou supprimée.')
+          setLocalEntry(entry)
+          prefill(entry.payload as OperationInput)
+        })
+        .catch(() => setError('Stockage local indisponible.'))
+      return
+    }
+    api
+      .operation(id)
+      .then((op) => {
+        setExisting(op)
+        prefill(op)
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
-  }, [id])
+  }, [id, local])
 
   const accounts = refs.accounts.filter((a) => a.active || a.id === accountId)
   useEffect(() => {
@@ -122,13 +145,27 @@ export function OperationFormPage() {
     setError('')
     setBusy(true)
     try {
+      // Appareil personnel : toute nouvelle saisie passe par la file d'envoi (marche avec ou sans réseau).
+      if (!existing && me?.personal_device) {
+        await queueOperation({ ...input, id: localEntry?.id ?? newId.current }, andSubmit)
+        navigate('/operations', { replace: true })
+        return
+      }
       let op = existing
         ? await api.updateOperation(existing.id, existing.version, input)
         : await api.createOperation({ ...input, id: newId.current })
       if (andSubmit) op = await api.submitOperation(op.id, op.version)
       navigate(`/operations/${op.id}`, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
+      setError(
+        isNetworkError(err)
+          ? existing
+            ? 'Pas de réseau : la modification d’une opération déjà envoyée nécessite une connexion.'
+            : 'Pas de réseau. Cochez « Appareil personnel » à la connexion pour pouvoir saisir hors ligne.'
+          : err instanceof ApiError
+            ? err.message
+            : 'Une erreur est survenue.',
+      )
     } finally {
       setBusy(false)
     }
@@ -157,7 +194,13 @@ export function OperationFormPage() {
         <Link to="/operations" className="btn btn-ghost back">
           ← Opérations
         </Link>
-        <h1>{existing ? `Modifier : ${TYPE_LABELS[type].toLowerCase()}` : isSale ? 'Nouvelle vente' : 'Nouvel achat'}</h1>
+        <h1>{existing || localEntry ? `Modifier : ${TYPE_LABELS[type].toLowerCase()}` : isSale ? 'Nouvelle vente' : 'Nouvel achat'}</h1>
+        {localEntry?.status === 'failed' && (
+          <p className="alert alert-error" role="note">
+            Refusée à l’envoi : {localEntry.error} Corrigez puis enregistrez pour renvoyer.
+          </p>
+        )}
+        {localEntry?.status === 'pending' && <p className="alert alert-info">Saisie pas encore envoyée : elle partira au retour du réseau.</p>}
         {existing?.rejection_reason && (
           <p className="alert alert-error" role="note">
             Refusée : {existing.rejection_reason}
@@ -316,7 +359,30 @@ export function OperationFormPage() {
         </p>
       )}
 
+      {confirmDiscard && localEntry && (
+        <div className="card form" role="alertdialog" aria-label="Supprimer la saisie">
+          <p>Supprimer définitivement cette saisie non envoyée ?</p>
+          <div className="actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmDiscard(false)}>
+              Annuler
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => void discard(localEntry.id).then(() => navigate('/operations', { replace: true }))}
+            >
+              Supprimer
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="actions sticky-actions">
+        {localEntry && !confirmDiscard && (
+          <button type="button" className="btn btn-ghost danger-text" onClick={() => setConfirmDiscard(true)}>
+            Supprimer
+          </button>
+        )}
         <button type="submit" className="btn btn-secondary" disabled={busy}>
           Enregistrer le brouillon
         </button>

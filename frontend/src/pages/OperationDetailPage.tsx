@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, ApiError, can, TYPE_LABELS, type Operation } from '../api'
+import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation } from '../api'
+import { db } from '../offline/db'
+import { useOnline } from '../offline/hooks'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/StatusBadge'
 import { convertHint, formatDate, formatMoney, formatQty } from '../format'
@@ -17,12 +19,17 @@ export function OperationDetailPage() {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const online = useOnline()
 
   useEffect(() => {
     api
       .operation(id)
       .then(setOp)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
+      .catch(async (e) => {
+        const local = isNetworkError(e) ? await db.operations.get(id).catch(() => undefined) : undefined
+        if (local) setOp(local)
+        else setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
+      })
   }, [id])
 
   if (!me) return null
@@ -189,7 +196,9 @@ export function OperationDetailPage() {
         </div>
       )}
 
-      {!rejecting && !confirmDelete && (
+      {!online && <p className="muted small">Hors ligne : consultation seulement. Les actions reviennent avec le réseau.</p>}
+
+      {online && !rejecting && !confirmDelete && (
         <div className="actions">
           {editable && canWrite && (
             <>

@@ -10,6 +10,8 @@ export interface Me {
   project_id: string
   project_name: string
   permissions: string[]
+  personal_device: boolean
+  offline_days: number
 }
 
 export interface Member {
@@ -41,8 +43,12 @@ function csrfToken(): string {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
+  // Réseau lent ou coupé sur le terrain : on abandonne après 20 s au lieu d'attendre indéfiniment.
+  const timeout = new AbortController()
+  const timer = setTimeout(() => timeout.abort(), 20_000)
   try {
     res = await fetch(`/api${path}`, {
+      signal: timeout.signal,
       method,
       credentials: 'same-origin',
       headers: {
@@ -53,6 +59,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     })
   } catch {
     throw new ApiError(0, 'network', 'Connexion au serveur impossible. Vérifiez votre réseau.')
+  } finally {
+    clearTimeout(timer)
   }
   if (res.status === 204) return undefined as T
   const data = await res.json().catch(() => ({}))
@@ -271,3 +279,5 @@ export const MOVEMENT_LABELS: Record<MovementKind, string> = {
   LOSS: 'Perte',
   ADJUSTMENT: 'Inventaire',
 }
+
+export const isNetworkError = (e: unknown) => e instanceof ApiError && e.status === 0

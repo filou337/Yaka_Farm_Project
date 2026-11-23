@@ -24,6 +24,9 @@ class MeOut(BaseModel):
     project_id: uuid.UUID
     project_name: str
     permissions: list[str]
+    # Mode hors ligne autorisé seulement sur un appareil personnel (Architecture §9).
+    personal_device: bool = False
+    offline_days: int = 7
 
 
 class MemberIn(BaseModel):

@@ -19,7 +19,7 @@ def _fail(db: Session, err: accounts.AccountError, status: int = 400):
     raise HTTPException(status, {"code": err.code, "message": err.message})
 
 
-def _me(db: Session, membership: Membership) -> MeOut:
+def _me(db: Session, membership: Membership, personal_device: bool = False) -> MeOut:
     project = db.get(Project, membership.project_id)
     return MeOut(
         user_id=membership.user_id,
@@ -29,6 +29,8 @@ def _me(db: Session, membership: Membership) -> MeOut:
         project_id=project.id,
         project_name=project.name,
         permissions=effective_permissions(membership),
+        personal_device=personal_device,
+        offline_days=settings.offline_days,
     )
 
 
@@ -48,7 +50,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> M
     response.set_cookie(SESSION_COOKIE, opened.token, max_age=max_age, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/api")
     # Lisible par le JavaScript de la page (double soumission), mais inutile sans le cookie de session.
     response.set_cookie(CSRF_COOKIE, opened.csrf, max_age=max_age, httponly=False, secure=settings.cookie_secure, samesite="strict", path="/")
-    return _me(db, accounts.membership_for(db, opened.session.user_id))
+    return _me(db, accounts.membership_for(db, opened.session.user_id), opened.session.personal_device)
 
 
 @router.post("/auth/logout", status_code=204)
@@ -70,7 +72,7 @@ def activate(body: ActivateIn, db: Session = Depends(get_db)) -> None:
 
 @router.get("/auth/me")
 def me(ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -> MeOut:
-    return _me(db, ctx.membership)
+    return _me(db, ctx.membership, ctx.session.personal_device)
 
 
 @router.get("/members")

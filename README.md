@@ -92,6 +92,15 @@ cd backend && .venv/bin/python -m pytest
 cd frontend && npm run build
 ```
 
+Tests de bout en bout du mode hors ligne (Chrome requis) :
+
+```bash
+cd backend && YAKA_DATABASE_URL=postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka_test .venv/bin/python scripts/seed_e2e.py
+YAKA_DATABASE_URL=postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka_test YAKA_COOKIE_SECURE=false .venv/bin/uvicorn app.main:app --port 8000
+cd frontend && npm run build && npx vite preview --port 4173      # autre terminal
+node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
+```
+
 ### Ce qui fonctionne déjà
 
 - Création des comptes par un administrateur, puis activation par lien (valable 72 h, à usage unique)
@@ -109,3 +118,6 @@ cd frontend && npm run build
   y compris en cas de validations simultanées ; seuils d'alerte de stock bas
 - Tableau de bord : ventes, achats, solde des opérations, trésorerie à date, valeur des stocks, graphique mensuel,
   détail par activité et par caisse, filtres période / activité / devise, alertes (à valider, stock bas)
+- Hors ligne (appareil personnel) : l'appli s'ouvre sans réseau, les ventes et achats saisis partent
+  automatiquement au retour du réseau, sans doublon ; une saisie refusée reste sur l'appareil pour correction ;
+  accès hors ligne limité à 7 jours ; un appareil partagé ne garde aucune donnée

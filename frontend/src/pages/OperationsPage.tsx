@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError, can, TYPE_LABELS, type Operation, type OperationStatus, type OperationType } from '../api'
+import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationStatus, type OperationType } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatMoney } from '../format'
+import { db, getKV } from '../offline/db'
+import { useOutbox, useSyncState } from '../offline/hooks'
 import { useReferentials } from '../useReferentials'
 
 export function OperationsPage() {
@@ -17,16 +19,43 @@ export function OperationsPage() {
   const activity = params.get('activity_id') ?? ''
   const [ops, setOps] = useState<Operation[] | null>(null)
   const [error, setError] = useState('')
+  const [cached, setCached] = useState(false)
+  const outbox = useOutbox().filter((e) => e.kind === 'create_operation')
+  const { lastSyncAt } = useSyncState()
 
   useEffect(() => {
+    const filters = { type: type || undefined, status: status || undefined, activity_id: activity || undefined }
     api
-      .operations({ type: type || undefined, status: status || undefined, activity_id: activity || undefined })
-      .then((r) => {
+      .operations(filters)
+      .then(async (r) => {
         setOps(r)
+        setCached(false)
         setError('')
+        // Copie locale (appareil personnel) pour consulter hors ligne.
+        if (!params.toString() && (await getKV('identity'))) {
+          await db.transaction('rw', db.operations, async () => {
+            await db.operations.clear()
+            await db.operations.bulkPut(r)
+          }).catch(() => {})
+        }
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
-  }, [type, status, activity])
+      .catch(async (e) => {
+        if (isNetworkError(e)) {
+          const local = await db.operations.toArray().catch(() => [] as Operation[])
+          if (local.length || (await getKV('identity'))) {
+            setOps(
+              local
+                .filter((o) => (!filters.type || o.type === filters.type) && (!filters.status || o.status === filters.status) && (!filters.activity_id || o.activity_id === filters.activity_id))
+                .sort((a, b) => b.op_date.localeCompare(a.op_date)),
+            )
+            setCached(true)
+            setError('')
+            return
+          }
+        }
+        setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
+      })
+  }, [type, status, activity, lastSyncAt]) // rechargée après chaque synchronisation
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -96,9 +125,50 @@ export function OperationsPage() {
         </p>
       )}
 
+      {cached && <p className="muted small">Liste enregistrée sur cet appareil ; elle sera mise à jour au retour du réseau.</p>}
+
+      {outbox.length > 0 && (
+        <section className="card table-wrap" aria-label="Saisies en attente d’envoi">
+          <h2 className="table-title">En attente d’envoi</h2>
+          <table className="table-click">
+            <tbody>
+              {outbox.map((e) => {
+                const p = e.payload as OperationInput
+                const total = p.lines.reduce((s, l) => s + Number(l.quantity) * Number(l.unit_price), 0)
+                const acc = refs.accounts.find((a) => a.id === p.account_id)
+                return (
+                  <tr
+                    key={e.id}
+                    tabIndex={0}
+                    onClick={() => navigate(`/operations/locale/${e.id}`)}
+                    onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/operations/locale/${e.id}`)}
+                  >
+                    <td>{formatDate(p.op_date)}</td>
+                    <td>
+                      <span className={`flow ${p.type === 'SALE' ? 'flow-in' : 'flow-out'}`}>
+                        {p.type === 'SALE' ? '↗' : '↘'} {TYPE_LABELS[p.type]}
+                      </span>
+                    </td>
+                    <td className="ellipsis hide-sm">{p.counterparty || p.lines[0]?.label || refs.products.find((x) => x.id === p.lines[0]?.product_id)?.name || ''}</td>
+                    <td className="num">{acc ? formatMoney(total, acc.currency) : '—'}</td>
+                    <td>
+                      {e.status === 'failed' ? (
+                        <span className="badge badge-error" title={e.error ?? ''}>À corriger</span>
+                      ) : (
+                        <span className="badge badge-info">À synchroniser</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       {ops === null ? (
         <p className="muted">Chargement…</p>
-      ) : ops.length === 0 ? (
+      ) : ops.length === 0 && outbox.length > 0 ? null : ops.length === 0 ? (
         <div className="card empty">
           <h2>Aucune opération</h2>
           <p className="muted">

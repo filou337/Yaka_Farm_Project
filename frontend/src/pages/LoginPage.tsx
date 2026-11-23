@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { Logo } from '../components/Logo'
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -68,6 +68,11 @@ export function LoginPage() {
             <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
             Appareil personnel (permettra le travail hors ligne)
           </label>
+          {notice && !error && (
+            <p className="alert alert-warn" role="status">
+              {notice}
+            </p>
+          )}
           {error && (
             <p className="alert alert-error" role="alert">
               {error}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, ApiError, can, PROFILE_LABELS, type Currency, type Dashboard } from '../api'
+import { api, ApiError, can, isNetworkError, PROFILE_LABELS, type Currency, type Dashboard } from '../api'
 import { useAuth } from '../auth'
 import { MonthlyChart, type MonthPoint } from '../components/MonthlyChart'
 import { formatDate, formatMoney, today } from '../format'
@@ -87,7 +87,15 @@ function ProjectDashboard() {
         setData(d)
         setError('')
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
+      .catch((e) =>
+        setError(
+          isNetworkError(e)
+            ? 'Le tableau de bord se calcule sur le serveur : il sera disponible au retour du réseau. Vous pouvez saisir des opérations hors ligne.'
+            : e instanceof ApiError
+              ? e.message
+              : 'Erreur de chargement.',
+        ),
+      )
   }, [currency, from, to, activity])
 
   const months = useMemo(
@@ -171,7 +179,7 @@ function ProjectDashboard() {
       ) : null}
 
       {!data ? (
-        <p className="muted">Chargement…</p>
+        error ? null : <p className="muted">Chargement…</p>
       ) : (
         <>
           <div className="kpis">

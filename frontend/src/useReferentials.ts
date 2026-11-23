@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError, type Activity, type Location, type Participant, type Product, type ProjectInfo, type TreasuryAccount } from './api'
+import { getKV, setKV } from './offline/db'
+import { api, ApiError, isNetworkError, type Activity, type Location, type Participant, type Product, type ProjectInfo, type TreasuryAccount } from './api'
 
 export interface Referentials {
   project: ProjectInfo | null
@@ -17,6 +18,7 @@ export function useReferentials() {
   const [data, setData] = useState<Referentials>(EMPTY)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [fromCache, setFromCache] = useState(false)
 
   const reload = useCallback(async () => {
     try {
@@ -28,10 +30,19 @@ export function useReferentials() {
         api.participants(),
         api.locations(),
       ])
-      setData({ project, accounts, activities, products, participants, locations })
+      const fresh = { project, accounts, activities, products, participants, locations }
+      setData(fresh)
+      setFromCache(false)
       setError('')
+      // Copie locale pour le hors ligne, seulement sur un appareil personnel (identité mémorisée).
+      if (await getKV('identity')) await setKV('referentials', fresh)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
+      const cached = isNetworkError(e) ? await getKV<Referentials>('referentials') : undefined
+      if (cached) {
+        setData(cached)
+        setFromCache(true)
+        setError('')
+      } else setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
     } finally {
       setLoading(false)
     }
@@ -41,5 +52,5 @@ export function useReferentials() {
     void reload()
   }, [reload])
 
-  return { ...data, error, loading, reload }
+  return { ...data, error, loading, fromCache, reload }
 }

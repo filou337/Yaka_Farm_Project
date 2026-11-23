@@ -247,3 +247,16 @@ tr:last-child td { border-bottom: 0; }
   .line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .content { overflow-x: clip; }
 }
+
+/* Hors ligne et synchronisation */
+.status-group { display: inline-flex; gap: 8px; align-items: center; }
+.badge-btn { border: 0; cursor: pointer; font-family: var(--font); }
+.badge-btn:disabled { cursor: default; opacity: .85; }
+.alert-panel { border-color: var(--error); }
+.badge { white-space: nowrap; }
+.logo span { white-space: nowrap; }
+.content > .alert, .content > .alert-panel { margin-bottom: 16px; }
+@media (max-width: 420px) {
+  .topbar .logo span { display: none; }
+  .topbar { gap: 8px; }
+}
