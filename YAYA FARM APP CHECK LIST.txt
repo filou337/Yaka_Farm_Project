@@ -8,6 +8,9 @@ Choix retenus (23/11/2026) :
   - Dév        : Philippe + Claude
 Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 
+État au 23/11/2026 : V1 codée et testée (81 tests serveur + tests hors ligne de bout en bout, CI verte).
+Prochaine étape : louer le serveur + acheter le domaine (§2), puis installation (DEPLOIEMENT.md) et Play Store (§5-7).
+
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
 ==================================================================================================================================================
@@ -18,7 +21,7 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 [x] Dépôt GitHub privé (filou337/Yaka_Farm_Project)
 
 ==================================================================================================================================================
-1. DÉCISIONS À PRENDRE AVANT DE CODER (réunion avec Jordan)
+1. DÉCISIONS EN ATTENTE (réunion avec Jordan)
 ==================================================================================================================================================
 [?] Règles des apports : saisie de nouveaux apports active ou non en V1 ?
 [?] Droits des utilisateurs et du comptable sur les stocks
@@ -45,7 +48,7 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 ==================================================================================================================================================
 Socle
 [x] Initialiser le projet : frontend React + TypeScript + Vite, backend FastAPI, PostgreSQL (Docker en local)
-[~] Modèle de données + migrations : identité, droits, sessions, audit FAITS ; activités, opérations, stocks, apports À FAIRE
+[~] Modèle de données + migrations : identité, droits, audit, activités, opérations, caisses, stocks, imports FAITS ; apports et campagnes À FAIRE
 [x] Authentification : comptes créés par l'admin, activation en ligne
 [ ] Mot de passe oublié (nouveau lien par l'admin ; envoi d'e-mail plus tard)
 [~] Gestion des droits : moteur + droits par profil FAITS ; écran de délégation par Jordan À FAIRE
@@ -59,7 +62,7 @@ Fonctions métier
 [?] Droits sur les stocks : pour l'instant Jordan seul (refus par défaut pour comptable et membres)
 [~] Activités agricoles : création FAITE ; campagnes et résultat par activité À FAIRE
 [x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
-[~] Conversion EUR <-> FCFA : parité fixe affichée FAITE ; choix XOF/XAF dans Paramètres
+[x] Conversion EUR <-> FCFA : parité fixe (1 EUR = 655,957), affichage au choix dans le tableau de bord, XOF/XAF dans Paramètres
 [x] Tableau de bord : ventes, achats, solde, trésorerie à date, stocks, par activité et par mois, EUR ou FCFA
 [ ] Espace "Comptes et finances" du comptable
 [x] Import initial .xlsx / CSV : stock de départ + historique achats/ventes (correspondance, aperçu, doublons, confirmation, validation du lot, modèles Excel)
@@ -74,11 +77,13 @@ PWA et hors ligne
 [?] Chiffrement des données locales (prévu par l'architecture si le pilote le confirme)
 [x] Expiration de l'accès hors ligne (7 jours, rappel au 5e jour)
 [ ] Vérifier le score PWA avec Lighthouse (installable, hors ligne OK)
+[ ] Intégrer les polices Satoshi/Boska au site (aujourd'hui chargées depuis Fontshare : police de secours hors ligne)
 
 Qualité et sécurité
-[ ] Tests automatiques sur les règles financières, les droits et la synchronisation
+[x] Tests automatiques : 81 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
 [x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
-[ ] Revue de sécurité (OWASP : injections, droits, sessions, fichiers déposés)
+[~] Sécurité : CSRF, cookies Secure/HttpOnly, CSP et HSTS, verrouillage après échecs, limites d'import, base sans port public FAITS ;
+     revue OWASP complète À FAIRE avant l'ouverture aux membres
 [~] Rendu vérifié sur écran de téléphone (390 px) en simulation
 [ ] Tests sur de vrais téléphones Android du terrain (France ET Afrique), avec coupures réseau
 
@@ -95,7 +100,7 @@ Qualité et sécurité
 5. EMBALLAGE ANDROID (TWA)
 ==================================================================================================================================================
 [~] Bubblewrap : configuration prête (android/twa-manifest.json) — à lancer une fois le site en ligne
-[ ] Nom du paquet définitif (ex. fr.yakafarm.app) - NE PLUS LE CHANGER ensuite
+[~] Nom du paquet : fr.yakafarm.app proposé (twa-manifest.json, assetlinks.json) - à confirmer, NE PLUS LE CHANGER après la 1re publication
 [ ] Cibler le niveau d'API Android exigé par Google au moment de la publication
 [ ] Créer la clé d'envoi (upload key) et la sauvegarder en lieu sûr (+ mot de passe) - hors de GitHub !
 [ ] Activer "Play App Signing" dans la Play Console
@@ -137,8 +142,8 @@ Qualité et sécurité
 ==================================================================================================================================================
 [ ] Import des données initiales réelles et vérification avec le comptable
 [ ] Période pilote avec quelques membres, recueillir les retours
-[ ] Surveillance : erreurs serveur, disponibilité, espace disque
-[ ] Procédure de mise à jour (une nouvelle version web suffit dans la plupart des cas ;
-     nouveau .aab seulement si l'emballage Android change)
+[~] Surveillance : commandes documentées (DEPLOIEMENT.md §6) ; alerte de disponibilité à mettre en place
+[x] Procédure de mise à jour documentée (DEPLOIEMENT.md : git pull + docker compose ; nouveau .aab
+     seulement si l'emballage Android change)
 [ ] Mettre à jour le niveau d'API Android chaque année (exigence Google)
 [ ] Renouveler le nom de domaine chaque année
