@@ -366,6 +366,10 @@ export const api = {
 
 export const can = (me: Me, permission: string) => me.permissions.includes(permission)
 
+/** Export du projet : droit d'export + lecture du module concerné (le serveur vérifie de toute façon). */
+export const canExport = (me: Me, module: 'OPERATIONS' | 'FINANCE' | 'STOCKS') =>
+  can(me, 'REPORTS:EXPORT:PROJECT') && can(me, `${module}:READ:PROJECT`)
+
 export const PROFILE_LABELS: Record<Profile, string> = {
   PRINCIPAL_ADMIN: 'Administrateur principal',
   ADMIN: 'Administrateur délégué',

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.accounting_routes import router as accounting_router
 from app.api.dashboard_routes import router as dashboard_router
+from app.api.export_routes import router as export_router
 from app.api.finance_routes import router as finance_router
 from app.api.import_routes import router as import_router
 from app.api.routes import router
@@ -23,3 +24,4 @@ app.include_router(stock_router)
 app.include_router(dashboard_router)
 app.include_router(import_router)
 app.include_router(accounting_router)
+app.include_router(export_router)

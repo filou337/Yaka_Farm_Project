@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, can, MOVEMENT_LABELS, type Currency, type StockMovement, type StockState } from '../api'
+import { api, ApiError, can, canExport, MOVEMENT_LABELS, type Currency, type StockMovement, type StockState } from '../api'
 import { useAuth } from '../authContext'
+import { ExportButtons } from '../components/ExportButtons'
 import { formatDate, formatMoney, formatQty, parseDecimal, today } from '../format'
 import { useReferentials } from '../useReferentials'
 
@@ -105,6 +106,11 @@ export function StocksPage() {
         <div>
           <h1>Stocks</h1>
           <p className="muted">Valorisés au coût moyen pondéré, en {vc}. Les ventes et achats validés mettent à jour les stocks.</p>
+          {canExport(me, 'STOCKS') && (
+            <div className="head-export">
+              <ExportButtons path="stocks" />
+            </div>
+          )}
         </div>
         <div className="card kpi compact">
           <span className="muted small">Valeur totale</span>

@@ -131,3 +131,5 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
   (neutres dans les flux, parité fixe EUR/FCFA, validation puis annulation par écritures inverses), comptes des membres
   (ce que chacun a payé et réalisé) ; chaque membre voit son propre compte
 - Thèmes Jour et Nuit, pages légales publiques (confidentialité, mentions légales, suppression de compte)
+- Exports Excel et CSV (opérations, journaux de caisse, transferts, comptes des membres, stocks), soumis au droit
+  d'export et inscrits au journal d'audit ; anonymisation d'un compte sur demande (RGPD)

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  api, ApiError, can, TRANSFER_STATUS_LABELS, TYPE_LABELS, type Ledger, type MemberAccount, type MemberTotals, type Operation,
+  api, ApiError, can, canExport, TRANSFER_STATUS_LABELS, TYPE_LABELS, type Ledger, type MemberAccount, type MemberTotals, type Operation,
   type Transfer, type TransferStatus, type TreasuryAccount,
 } from '../api'
 import { useAuth } from '../authContext'
+import { ExportButtons } from '../components/ExportButtons'
 import { StatusBadge } from '../components/StatusBadge'
 import { convertHint, formatDate, formatMoney, parseDecimal, today } from '../format'
 
@@ -156,6 +157,7 @@ export function LedgerPage() {
           <input type="date" value={period.to} min={period.from} onChange={(e) => setPeriod({ ...period, to: e.target.value })} />
         </label>
       </div>
+      {canExport(me, 'FINANCE') && <ExportButtons path={`ledger/${id}`} params={period} label="Exporter le journal" />}
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       {ledger && (
         <>
@@ -406,6 +408,7 @@ function TransfersTab() {
         </form>
       )}
 
+      {transfers && transfers.length > 0 && canExport(me, 'FINANCE') && <ExportButtons path="transfers" label="Exporter les transferts" />}
       {transfers === null ? (
         <p className="muted">Chargement…</p>
       ) : transfers.length === 0 ? (
@@ -482,6 +485,7 @@ function amounts(totals: MemberTotals[], key: 'funded' | 'sales' | 'purchases'):
 }
 
 function MembersTab() {
+  const { me } = useAuth()
   const navigate = useNavigate()
   const [rows, setRows] = useState<MemberAccount[] | null>(null)
   const [error, setError] = useState('')
@@ -500,6 +504,7 @@ function MembersTab() {
     )
   return (
     <>
+      {me && canExport(me, 'FINANCE') && <ExportButtons path="members" label="Exporter les comptes" />}
       <div className="card table-wrap">
         <table className="table-click">
           <thead>
@@ -570,6 +575,9 @@ export function MemberAccountPage() {
         </Link>
         <h1>{account?.display_name ?? 'Compte'}</h1>
       </div>
+      {account && (canExport(me, 'FINANCE') || (account.is_me && can(me, 'FINANCE:EXPORT:SELF'))) && (
+        <ExportButtons path={`members/${id}`} label="Exporter ce compte" />
+      )}
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       {account && (
         <div className="kpis kpis-compact">

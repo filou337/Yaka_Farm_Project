@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationStatus, type OperationType } from '../api'
+import { api, ApiError, can, canExport, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationStatus, type OperationType } from '../api'
 import { useAuth } from '../authContext'
+import { ExportButtons } from '../components/ExportButtons'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatMoney } from '../format'
 import { db, getKV } from '../offline/db'
@@ -75,16 +76,19 @@ export function OperationsPage() {
           <h1>Achats et ventes</h1>
           <p className="muted">Opérations au comptant. Une opération validée ne se modifie plus.</p>
         </div>
-        {canWrite && (
-          <div className="actions">
-            <Link to="/operations/nouvelle?type=SALE" className="btn btn-primary">
-              + Vente
-            </Link>
-            <Link to="/operations/nouvelle?type=PURCHASE" className="btn btn-secondary">
-              + Achat
-            </Link>
-          </div>
-        )}
+        <div className="actions">
+          {me && canExport(me, 'OPERATIONS') && <ExportButtons path="operations" params={{ type, status, activity_id: activity }} />}
+          {canWrite && (
+            <>
+              <Link to="/operations/nouvelle?type=SALE" className="btn btn-primary">
+                + Vente
+              </Link>
+              <Link to="/operations/nouvelle?type=PURCHASE" className="btn btn-secondary">
+                + Achat
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="filters" role="group" aria-label="Filtres">

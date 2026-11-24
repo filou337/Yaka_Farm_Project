@@ -493,3 +493,8 @@ body::before {
   .ledger-table td, .ledger-table th { padding: 12px 10px; }
   .ledger-table .ledger-label { display: block; max-width: 150px; white-space: normal; color: var(--text-muted); font-size: 13px; line-height: 18px; }
 }
+
+/* Exports */
+.export-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; align-self: flex-start; }
+.export-group .btn-sm { min-height: 36px; }
+.head-export { margin-top: 12px; }
