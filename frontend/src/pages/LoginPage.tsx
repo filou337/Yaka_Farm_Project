@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useAuth } from '../authContext'
 import { Logo } from '../components/Logo'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 export function LoginPage() {
   const { login, notice } = useAuth()
@@ -31,13 +32,16 @@ export function LoginPage() {
     <div className="auth">
       <header className="welcome-top">
         <Logo />
-        <Link to="/" className="btn btn-ghost">
-          Retour à l’accueil
-        </Link>
+        <div className="top-actions">
+          <ThemeToggle />
+          <Link to="/" className="btn btn-ghost">
+            Retour à l’accueil
+          </Link>
+        </div>
       </header>
       <div className="auth-grid">
-        <div className="auth-intro">
-          <p className="eyebrow">Bienvenue dans votre espace</p>
+        <div className="auth-intro paper">
+          <p className="eyebrow eyebrow-caps">Bienvenue dans votre espace</p>
           <h1 className="display">
             Le projet avance.
             <br />
@@ -45,7 +49,7 @@ export function LoginPage() {
           </h1>
           <p className="muted">Vos informations financières restent accessibles selon les droits de votre compte.</p>
         </div>
-        <form className="card form" onSubmit={submit} noValidate>
+        <form className="card form on-paper" onSubmit={submit} noValidate>
           <div>
             <h2>Connexion</h2>
             <p className="muted small">Utilisez le compte créé par votre administrateur.</p>

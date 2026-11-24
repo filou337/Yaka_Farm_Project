@@ -6,6 +6,7 @@ import { formatDate } from '../format'
 import { useOnline, useSyncState } from '../offline/hooks'
 import { syncNow } from '../offline/sync'
 import { Logo } from './Logo'
+import { ThemeToggle } from './ThemeToggle'
 
 const DAY = 24 * 3600 * 1000
 const REMIND_AFTER_DAYS = 5
@@ -63,6 +64,7 @@ export function Layout() {
             <strong>{me.display_name}</strong>
             <span className="muted">{PROFILE_LABELS[me.profile]}</span>
           </div>
+          <ThemeToggle />
           <button type="button" className="btn btn-ghost" onClick={onLogout}>
             Se déconnecter
           </button>
@@ -92,6 +94,7 @@ export function Layout() {
             )}
             <span className={`badge ${online ? 'badge-ok' : 'badge-warn'}`}>{online ? 'Connecté' : 'Hors ligne'}</span>
           </div>
+          <ThemeToggle className="mobile-only" />
           <button type="button" className="btn btn-ghost mobile-only" onClick={onLogout}>
             Quitter
           </button>
