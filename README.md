@@ -133,3 +133,5 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
 - Thèmes Jour et Nuit, pages légales publiques (confidentialité, mentions légales, suppression de compte)
 - Exports Excel et CSV (opérations, journaux de caisse, transferts, comptes des membres, stocks), soumis au droit
   d'export et inscrits au journal d'audit ; anonymisation d'un compte sur demande (RGPD)
+- Écran « Droits » : l'administrateur principal règle, pour chaque personne, chaque module et action
+  (aucun, les siennes, tout le projet, interdit), avec effet immédiat et trace dans le journal d'audit

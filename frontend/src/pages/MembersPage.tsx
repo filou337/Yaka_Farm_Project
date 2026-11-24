@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError, can, PROFILE_LABELS, type Member, type MemberCreated, type Profile } from '../api'
 import { useAuth } from '../authContext'
 
@@ -222,6 +223,11 @@ export function MembersPage() {
                   <td className="num">
                     {manageable(m) && (
                       <span className="row-actions">
+                        {me?.profile === 'PRINCIPAL_ADMIN' && !anonymous(m) && (
+                          <Link to={`/membres/${m.user_id}/droits`} className="btn btn-ghost btn-sm">
+                            Droits
+                          </Link>
+                        )}
                         {m.active ? (
                           <button type="button" className="btn btn-ghost btn-sm danger-text" disabled={busy} onClick={() => setConfirm({ member: m, action: 'deactivate' })}>
                             Désactiver

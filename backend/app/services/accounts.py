@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core import security
 from app.core.config import settings
-from app.models import AuditEvent, Membership, Participant, Profile, Project, User, UserSession
+from app.models import Action, AuditEvent, Effect, Membership, Module, Participant, PermissionGrant, Profile, Project, Scope, User, UserSession
 from app.services import audit
-from app.services.permissions import default_grants
+from app.services.permissions import DEFAULT_GRANTS, default_grants
 
 
 class AccountError(Exception):
@@ -250,3 +250,63 @@ def anonymize(db: Session, actor: Membership, user_id) -> Membership:
             event.after = {**event.after, **{k: "[anonymisé]" for k in ("email", "display_name") if k in event.after}}
     audit.record(db, "member.anonymized", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user.id)
     return target
+
+
+# ---------------------------------------------------------------- droits délégués par Jordan
+
+# « Les siennes » n'a de sens que pour ses propres opérations et son propre compte.
+SELF_MODULES = {Module.OPERATIONS, Module.FINANCE}
+
+
+@dataclass
+class GrantInput:
+    module: Module
+    action: Action
+    scope: Scope
+    effect: Effect = Effect.ALLOW
+
+
+def _grant_key(g) -> str:
+    return f"{g.module.value}:{g.action.value}:{g.scope.value}:{g.effect.value}"
+
+
+def set_grants(db: Session, actor: Membership, user_id, acl_version: int, grants: list[GrantInput]) -> Membership:
+    """Remplace tous les droits d'un membre. Réservé à l'administrateur principal ; effet immédiat."""
+    if actor.profile != Profile.PRINCIPAL_ADMIN:
+        raise AccountError("forbidden_profile", "Seul l'administrateur principal modifie les droits.")
+    target = _target(db, actor, user_id)
+    if target.acl_version != acl_version:
+        raise AccountError("stale_version", "Ces droits ont été modifiés entre-temps. Rechargez la page.")
+    # Un seul réglage par case (module, action) : « tout le projet » englobe « les siennes » ;
+    # une autorisation et un refus sur la même case sont contradictoires.
+    cells: dict[tuple[Module, Action], GrantInput] = {}
+    for g in grants:
+        prev = cells.get((g.module, g.action))
+        if prev is not None:
+            if prev.effect != g.effect:
+                raise AccountError("duplicate_grant", "Un seul réglage par module et par action.")
+            if prev.scope == Scope.PROJECT:
+                continue
+        cells[(g.module, g.action)] = g
+    grants = list(cells.values())
+    for g in grants:
+        if g.scope == Scope.SELF and g.module not in SELF_MODULES:
+            raise AccountError("invalid_scope", "« Les siennes » ne s'applique qu'aux opérations et aux finances.")
+        if g.effect == Effect.DENY and g.scope != Scope.PROJECT:
+            raise AccountError("invalid_scope", "Un refus s'applique à tout le projet.")
+        if g.module == Module.ACCESS and g.effect == Effect.ALLOW and g.action != Action.READ and target.profile != Profile.ADMIN:
+            raise AccountError("invalid_scope", "Seul un administrateur délégué peut gérer les comptes.")
+    before = sorted(_grant_key(g) for g in target.grants)
+    target.grants.clear()
+    db.flush()
+    for g in grants:
+        target.grants.append(PermissionGrant(module=g.module, action=g.action, scope=g.scope, effect=g.effect, granted_by=actor.user_id))
+    target.acl_version += 1
+    after = sorted(_grant_key(g) for g in grants)
+    audit.record(db, "member.permissions_changed", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=target.user_id,
+                 before={"grants": before}, after={"grants": after})
+    return target
+
+
+def profile_defaults(profile: Profile) -> list[GrantInput]:
+    return [GrantInput(module=m, action=a, scope=s) for m, a, s in DEFAULT_GRANTS[profile]]

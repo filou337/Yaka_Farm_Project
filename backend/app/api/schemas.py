@@ -2,7 +2,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.models import Profile
+from app.models import Action, Effect, Module, Profile, Scope
 
 
 class LoginIn(BaseModel):
@@ -46,3 +46,26 @@ class MemberOut(BaseModel):
 
 class MemberCreatedOut(MemberOut):
     activation_token: str
+
+
+class GrantIO(BaseModel):
+    module: Module
+    action: Action
+    scope: Scope
+    effect: Effect = Effect.ALLOW
+
+
+class PermissionsOut(BaseModel):
+    user_id: uuid.UUID
+    display_name: str
+    profile: Profile
+    editable: bool  # modifiable par l'utilisateur connecté
+    acl_version: int
+    grants: list[GrantIO]
+    defaults: list[GrantIO]  # droits par défaut du profil, pour « réinitialiser »
+    effective: list[str]  # droits réellement accordés, ex. FINANCE:READ:SELF
+
+
+class PermissionsIn(BaseModel):
+    acl_version: int
+    grants: list[GrantIO] = Field(max_length=60)

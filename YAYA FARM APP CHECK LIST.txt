@@ -11,7 +11,7 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 État au 23/11/2026 : V1 codée et testée (91 tests serveur + tests hors ligne de bout en bout, CI verte).
 Prochaine étape : louer le serveur + acheter le domaine (§2), puis installation (DEPLOIEMENT.md) et Play Store (§5-7).
 Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registre RGPD, journaux serveur limités en taille,
-                    espace Comptes et finances, anonymisation des comptes, exports Excel/CSV (116 tests serveur).
+                    espace Comptes et finances, anonymisation des comptes, exports Excel/CSV, écran des droits (124 tests serveur).
 
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
@@ -54,7 +54,8 @@ Socle
 [x] Authentification : comptes créés par l'admin, activation en ligne
 [x] Mot de passe oublié : nouveau lien d'activation créé par l'admin (envoi automatique par e-mail plus tard)
 [x] Désactiver / réactiver un membre (sessions coupées immédiatement)
-[~] Gestion des droits : moteur + droits par profil FAITS ; écran de délégation par Jordan À FAIRE
+[x] Gestion des droits : moteur + droits par profil + écran « Droits » où Jordan règle chaque module et action
+     par personne (Non / Les siennes / Tout le projet / Interdit), effet immédiat, journalisé
 [x] Journal d'audit (qui a fait quoi, quand)
 
 Fonctions métier
@@ -62,7 +63,8 @@ Fonctions métier
 [x] Ventes au comptant (brouillon -> soumise -> validée/refusée, écriture de caisse à la validation)
 [ ] Investissements et apports personnels (selon décision §1)
 [x] Stocks : entrées, sorties, pertes, inventaire, coût moyen (CUMP), lieux, seuils d'alerte
-[?] Droits sur les stocks : pour l'instant Jordan seul (refus par défaut pour comptable et membres)
+[?] Droits sur les stocks : refus par défaut pour comptable et membres ; Jordan peut maintenant les ouvrir à la personne
+     depuis l'écran « Droits » (la règle générale reste à décider)
 [~] Activités agricoles : création FAITE ; campagnes et résultat par activité À FAIRE
 [x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
 [x] Conversion EUR <-> FCFA : parité fixe (1 EUR = 655,957), affichage au choix dans le tableau de bord, XOF/XAF dans Paramètres
@@ -86,7 +88,7 @@ PWA et hors ligne
 [x] Polices Satoshi et Boska intégrées au site (affichées hors ligne, aucune ressource externe, CSP resserrée)
 
 Qualité et sécurité
-[x] Tests automatiques : 116 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
+[x] Tests automatiques : 124 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
 [x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
 [x] Revue de sécurité OWASP faite (SECURITE.md) : 5 problèmes corrigés, 0 vulnérabilité dans les dépendances livrées
 [ ] Double authentification pour Jordan et les valideurs (recommandé par l'architecture)

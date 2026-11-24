@@ -498,3 +498,14 @@ body::before {
 .export-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; align-self: flex-start; }
 .export-group .btn-sm { min-height: 36px; }
 .head-export { margin-top: 12px; }
+
+/* Droits */
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.perm-card { display: flex; flex-direction: column; gap: 12px; }
+.perm-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 190px); align-items: center; gap: 12px; font-weight: 400; }
+.perm-row select.perm-on { border-color: var(--success); color: var(--success); font-weight: 500; }
+.perm-row select.perm-deny { border-color: var(--error); color: var(--error); font-weight: 500; }
+@media (max-width: 420px) { .perm-row { grid-template-columns: 1fr; gap: 6px; } }
+.perm-reset { align-self: flex-start; padding-left: 0; }
+.perm-bar { display: flex; gap: 12px; }
+.perm-bar .btn { flex: 0 0 auto; }

@@ -6,10 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, Context, current_context, require
-from app.api.schemas import ActivateIn, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut
+from app.api.schemas import ActivateIn, GrantIO, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut, PermissionsIn, PermissionsOut
 from app.core.config import settings
 from app.db import get_db
-from app.models import Action, Membership, Module, Project
+from app.models import Action, Membership, Module, Profile, Project
 from app.services import accounts, ratelimit
 from app.services.permissions import effective_permissions
 
@@ -128,7 +128,8 @@ def _manage(db: Session, fn, *args):
         result = fn(db, *args)
     except accounts.AccountError as err:
         db.rollback()
-        raise HTTPException(404 if err.code == "not_found" else 403 if err.code in ("protected", "forbidden_profile", "self") else 409,
+        status = 404 if err.code == "not_found" else 403 if err.code in ("protected", "forbidden_profile", "self") else 400 if err.code in ("duplicate_grant", "invalid_scope") else 409
+        raise HTTPException(status,
                             {"code": err.code, "message": err.message})
     db.commit()
     return result
@@ -159,3 +160,35 @@ def anonymize_member(user_id: uuid.UUID, body: AnonymizeIn, ctx: Context = Depen
     if body.confirm != "ANONYMISER":
         raise HTTPException(400, {"code": "confirmation_required", "message": "Confirmez en tapant ANONYMISER."})
     return _member_out(_manage(db, accounts.anonymize, ctx.membership, user_id))
+
+
+def _permissions_out(db: Session, ctx: Context, user_id: uuid.UUID) -> PermissionsOut:
+    target = db.scalar(
+        select(Membership).where(Membership.user_id == user_id, Membership.project_id == ctx.membership.project_id)
+        .options(selectinload(Membership.user), selectinload(Membership.participant), selectinload(Membership.grants))
+    )
+    if target is None:
+        raise HTTPException(404, {"code": "not_found", "message": "Membre introuvable."})
+    editable = (
+        ctx.membership.profile == Profile.PRINCIPAL_ADMIN and target.user_id != ctx.membership.user_id
+        and target.profile != Profile.PRINCIPAL_ADMIN
+    )
+    return PermissionsOut(
+        user_id=target.user_id, display_name=target.participant.display_name, profile=target.profile, editable=editable,
+        acl_version=target.acl_version,
+        grants=[GrantIO(module=g.module, action=g.action, scope=g.scope, effect=g.effect) for g in target.grants],
+        defaults=[GrantIO(**vars(g)) for g in accounts.profile_defaults(target.profile)],
+        effective=effective_permissions(target),
+    )
+
+
+@router.get("/members/{user_id}/permissions")
+def get_permissions(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.READ)), db: Session = Depends(get_db)) -> PermissionsOut:
+    return _permissions_out(db, ctx, user_id)
+
+
+@router.put("/members/{user_id}/permissions")
+def put_permissions(user_id: uuid.UUID, body: PermissionsIn, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> PermissionsOut:
+    grants = [accounts.GrantInput(**g.model_dump()) for g in body.grants]
+    _manage(db, accounts.set_grants, ctx.membership, user_id, body.acl_version, grants)
+    return _permissions_out(db, ctx, user_id)

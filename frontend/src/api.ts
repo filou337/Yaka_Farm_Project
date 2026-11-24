@@ -142,6 +142,22 @@ export interface Operation extends Omit<OperationInput, 'lines' | 'paid_on'> {
   lines: Line[]
 }
 
+// Droits délégués
+export type PermModule = 'ACCESS' | 'FINANCE' | 'OPERATIONS' | 'STOCKS' | 'IMPORTS' | 'REPORTS'
+export type PermAction = 'READ' | 'WRITE' | 'VALIDATE' | 'EXPORT' | 'SHARE'
+export type PermScope = 'SELF' | 'PROJECT'
+export interface Grant { module: PermModule; action: PermAction; scope: PermScope; effect: 'ALLOW' | 'DENY' }
+export interface Permissions {
+  user_id: string
+  display_name: string
+  profile: Profile
+  editable: boolean
+  acl_version: number
+  grants: Grant[]
+  defaults: Grant[]
+  effective: string[]
+}
+
 // Espace Comptes et finances
 export type TransferStatus = 'SUBMITTED' | 'VALIDATED' | 'REJECTED' | 'CANCELLED'
 export interface Transfer {
@@ -293,6 +309,9 @@ export const api = {
     request<MemberCreated>('POST', '/members', { email, display_name, profile }),
   deactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/deactivate`),
   reactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/reactivate`),
+  permissions: (userId: string) => request<Permissions>('GET', `/members/${userId}/permissions`),
+  setPermissions: (userId: string, acl_version: number, grants: Grant[]) =>
+    request<Permissions>('PUT', `/members/${userId}/permissions`, { acl_version, grants }),
   anonymizeMember: (userId: string) => request<Member>('POST', `/members/${userId}/anonymize`, { confirm: 'ANONYMISER' }),
   activationLink: (userId: string) => request<MemberCreated>('POST', `/members/${userId}/activation-link`),
 

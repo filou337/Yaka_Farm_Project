@@ -8,8 +8,7 @@ DEFAULT_GRANTS: dict[Profile, list[tuple[Module, Action, Scope]]] = {
     Profile.PRINCIPAL_ADMIN: [],  # tous les droits, voir can()
     Profile.ADMIN: [],  # droits choisis un par un par Jordan
     Profile.ACCOUNTANT: [
-        (Module.FINANCE, Action.READ, Scope.SELF),
-        (Module.FINANCE, Action.READ, Scope.PROJECT),
+        (Module.FINANCE, Action.READ, Scope.PROJECT),  # englobe ses propres finances
         (Module.FINANCE, Action.WRITE, Scope.PROJECT),
         (Module.OPERATIONS, Action.READ, Scope.PROJECT),
         (Module.OPERATIONS, Action.WRITE, Scope.PROJECT),

@@ -8,6 +8,7 @@ import { ImportPage } from './pages/ImportPage'
 import { AccountDeletionPage, LegalNoticePage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
 import { MembersPage } from './pages/MembersPage'
+import { PermissionsPage } from './pages/PermissionsPage'
 import { OperationDetailPage } from './pages/OperationDetailPage'
 import { OperationFormPage } from './pages/OperationFormPage'
 import { OperationsPage } from './pages/OperationsPage'
@@ -43,6 +44,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/membres" element={<MembersPage />} />
+        <Route path="/membres/:id/droits" element={<PermissionsPage />} />
         <Route path="/operations" element={<OperationsPage />} />
         <Route path="/operations/nouvelle" element={<OperationFormPage />} />
         <Route path="/operations/:id" element={<OperationDetailPage />} />
