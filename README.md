@@ -101,7 +101,7 @@ Tests de bout en bout du mode hors ligne (Chrome requis) :
 cd backend && YAKA_DATABASE_URL=postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka_test .venv/bin/python scripts/seed_e2e.py
 YAKA_DATABASE_URL=postgresql+psycopg://yaka:yaka_dev@localhost:5434/yaka_test YAKA_COOKIE_SECURE=false .venv/bin/uvicorn app.main:app --port 8000
 cd frontend && npm run build && npx vite preview --port 4173      # autre terminal
-node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
+node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp && node e2e/offline-stocks.mjs /tmp   # base e2e à réinitialiser entre chaque
 ```
 
 ### Ce qui fonctionne déjà
@@ -123,6 +123,8 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
   détail par activité et par caisse, filtres période / activité / devise, alertes (à valider, stock bas)
 - Hors ligne (appareil personnel) : l'appli s'ouvre sans réseau, les ventes et achats saisis partent
   automatiquement au retour du réseau, sans doublon ; une saisie refusée reste sur l'appareil pour correction ;
+  stocks consultables hors ligne (copie de la dernière connexion), récoltes, pertes et inventaires saisis hors ligne
+  puis envoyés dans l'ordre de saisie (le serveur refuse toujours un stock négatif) ;
   accès hors ligne limité à 7 jours ; un appareil partagé ne garde aucune donnée
 - Import Excel (.xlsx) / CSV : stock de départ et historique d'achats et ventes ; correspondance des colonnes
   proposée automatiquement, valeurs fixes pour tout le fichier, aperçu ligne par ligne (prête, à corriger, doublon)

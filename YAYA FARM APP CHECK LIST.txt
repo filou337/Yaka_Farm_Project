@@ -87,7 +87,9 @@ PWA et hors ligne
 [x] Service worker : chargement hors ligne (testé : appli rechargée sans réseau)
 [x] IndexedDB : référentiels, opérations récentes, file d'envoi (appareil personnel uniquement)
 [x] Synchronisation : envoi au retour du réseau, sans doublon, saisies refusées gardées pour correction
-[ ] Hors ligne pour les mouvements de stock et la consultation des stocks
+[x] Hors ligne pour les stocks : consultation (copie de la dernière connexion), récoltes / pertes / inventaires mis en
+     file d'envoi, envoyés dans l'ordre de saisie, saisie refusée gardée avec son motif (réessayer ou supprimer) ;
+     test de bout en bout frontend/e2e/offline-stocks.mjs
 [?] Chiffrement des données locales (prévu par l'architecture si le pilote le confirme)
 [x] Expiration de l'accès hors ligne (7 jours, rappel au 5e jour)
 [ ] Vérifier le score PWA avec Lighthouse (installable, hors ligne OK)

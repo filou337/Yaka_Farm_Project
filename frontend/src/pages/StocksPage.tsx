@@ -1,16 +1,58 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, can, canExport, MOVEMENT_LABELS, type Currency, type StockMovement, type StockState } from '../api'
+import {
+  api,
+  ApiError,
+  can,
+  canExport,
+  isNetworkError,
+  MOVEMENT_LABELS,
+  type Currency,
+  type MovementInput,
+  type StockMovement,
+  type StockState,
+} from '../api'
 import { useAuth } from '../authContext'
 import { ExportButtons } from '../components/ExportButtons'
 import { formatDate, formatMoney, formatQty, parseDecimal, today } from '../format'
+import { getKV, setKV } from '../offline/db'
+import { useOnline, useOutbox, useSyncState } from '../offline/hooks'
+import { discard, queueMovement, retry } from '../offline/sync'
 import { useReferentials } from '../useReferentials'
 
 type Kind = 'HARVEST' | 'LOSS' | 'ADJUSTMENT'
+
+/** Copie locale des stocks (appareil personnel) pour les consulter hors ligne. */
+interface StockCache {
+  state: StockState
+  moves: StockMovement[]
+  at: string
+}
 
 const KIND_HELP: Record<Kind, string> = {
   HARVEST: 'Entrée de récolte ou de production. La valeur est facultative (coût de production connu).',
   LOSS: 'Sortie pour perte, casse ou péremption, au coût moyen. Motif obligatoire.',
   ADJUSTMENT: 'Saisissez la quantité réellement comptée : l’écart avec le stock est enregistré. Motif obligatoire.',
+}
+
+type Loaded = { state: StockState; moves: StockMovement[]; cachedAt: string | null } | { error: string }
+
+/** Charge les stocks ; sans réseau, reprend la copie de l'appareil. */
+async function fetchStocks(): Promise<Loaded> {
+  try {
+    const [state, moves] = await Promise.all([api.stocks(), api.movements()])
+    if (await getKV('identity')) await setKV('stocks', { state, moves, at: new Date().toISOString() } satisfies StockCache)
+    return { state, moves, cachedAt: null }
+  } catch (e) {
+    const cached = isNetworkError(e) ? await getKV<StockCache>('stocks') : undefined
+    if (cached) return { state: cached.state, moves: cached.moves, cachedAt: cached.at }
+    return {
+      error: isNetworkError(e)
+        ? 'Pas de réseau, et aucune copie des stocks sur cet appareil. Ouvrez cette page une fois connecté pour l’enregistrer.'
+        : e instanceof ApiError
+          ? e.message
+          : 'Erreur de chargement.',
+    }
+  }
 }
 
 export function StocksPage() {
@@ -21,6 +63,10 @@ export function StocksPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [cachedAt, setCachedAt] = useState<string | null>(null)
+  const online = useOnline()
+  const { lastSyncAt } = useSyncState()
+  const outbox = useOutbox().filter((e) => e.kind === 'create_movement')
 
   const [kind, setKind] = useState<Kind>('HARVEST')
   const [form, setForm] = useState({
@@ -36,21 +82,18 @@ export function StocksPage() {
   const moveId = useRef(crypto.randomUUID())
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
 
-  const load = useCallback(
-    () =>
-      Promise.all([api.stocks(), api.movements()]).then(
-        ([s, m]) => {
-          setState(s)
-          setMoves(m)
-        },
-        (e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'),
-      ),
-    [],
-  )
+  const apply = useCallback((r: Loaded) => {
+    if ('error' in r) return setError(r.error)
+    setState(r.state)
+    setMoves(r.moves)
+    setCachedAt(r.cachedAt)
+    setError('')
+  }, [])
+  const load = useCallback(() => fetchStocks().then(apply), [apply])
 
   useEffect(() => {
-    load()
-  }, [load])
+    fetchStocks().then(apply)
+  }, [apply, lastSyncAt]) // rechargée après chaque synchronisation
 
   if (!me) return null
   const canWrite = can(me, 'STOCKS:WRITE:PROJECT')
@@ -69,25 +112,47 @@ export function StocksPage() {
     if (!qty) return setError('Quantité invalide.')
     const value = form.value ? parseDecimal(form.value) : null
     if (form.value && value === null) return setError('Valeur invalide.')
-    setBusy(true)
-    try {
-      await api.createMovement({
-        id: moveId.current,
-        kind,
-        product_id: form.product_id,
-        location_id: form.location_id,
-        mov_date: form.mov_date,
-        ...(kind === 'ADJUSTMENT' ? { counted_quantity: qty } : { quantity: qty }),
-        ...(kind === 'HARVEST' && value ? { value, currency: form.currency } : {}),
-        ...(kind === 'HARVEST' && form.campaign_id ? { campaign_id: form.campaign_id } : {}),
-        reason: form.reason.trim() || undefined,
-      })
+    const body: MovementInput & { id: string } = {
+      id: moveId.current,
+      kind,
+      product_id: form.product_id,
+      location_id: form.location_id,
+      mov_date: form.mov_date,
+      ...(kind === 'ADJUSTMENT' ? { counted_quantity: qty } : { quantity: qty }),
+      ...(kind === 'HARVEST' && value ? { value, currency: form.currency } : {}),
+      ...(kind === 'HARVEST' && form.campaign_id ? { campaign_id: form.campaign_id } : {}),
+      reason: form.reason.trim() || undefined,
+    }
+    const done = (message: string) => {
       moveId.current = crypto.randomUUID()
       setForm({ ...form, quantity: '', value: '', reason: '' })
-      setNotice('Mouvement enregistré.')
+      setNotice(message)
+    }
+    // Sans réseau, sur un appareil personnel : la saisie attend dans la file d'envoi.
+    // Le même identifiant est réutilisé : un envoi interrompu ne crée pas de doublon.
+    const queueLocally = async () => {
+      await queueMovement(body)
+      done('Pas de réseau : mouvement enregistré sur cet appareil. Il sera envoyé automatiquement au retour du réseau.')
+    }
+    setBusy(true)
+    try {
+      if (!navigator.onLine && me?.personal_device) {
+        await queueLocally()
+        return
+      }
+      await api.createMovement(body)
+      done('Mouvement enregistré.')
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue.')
+      if (isNetworkError(err) && me?.personal_device) await queueLocally()
+      else
+        setError(
+          isNetworkError(err)
+            ? 'Pas de réseau. Cochez « Appareil personnel » à la connexion pour pouvoir saisir hors ligne.'
+            : err instanceof ApiError
+              ? err.message
+              : 'Une erreur est survenue.',
+        )
     } finally {
       setBusy(false)
     }
@@ -139,6 +204,58 @@ export function StocksPage() {
           {error || refs.error}
         </p>
       )}
+      {cachedAt && (
+        <p className="muted small">
+          Stocks enregistrés sur cet appareil le {formatDate(cachedAt)} à{' '}
+          {new Date(cachedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ; ils seront mis à jour au
+          retour du réseau.
+        </p>
+      )}
+
+      {outbox.length > 0 && (
+        <section className="card table-wrap" aria-label="Mouvements en attente d’envoi">
+          <h2 className="table-title">En attente d’envoi</h2>
+          <p className="muted small table-note">Pas encore comptés dans les stocks ci-dessous : le serveur les applique à l’envoi.</p>
+          <ul className="pending-list">
+            {outbox.map((e) => {
+              const mv = e.payload as MovementInput
+              const p = productName(mv.product_id)
+              const qty =
+                mv.kind === 'ADJUSTMENT'
+                  ? `compté : ${formatQty(mv.counted_quantity ?? '0')}`
+                  : `${mv.kind === 'HARVEST' ? '+' : '−'}${formatQty(mv.quantity ?? '0')}`
+              return (
+                <li key={e.id}>
+                  <div className="pending-main">
+                    <span>
+                      <strong>{MOVEMENT_LABELS[mv.kind]}</strong> · {p?.name ?? '—'} · {locationName(mv.location_id)}
+                      <span className="muted small block">{formatDate(mv.mov_date)}</span>
+                    </span>
+                    <span className="num">
+                      {qty} {p?.unit ?? ''}
+                    </span>
+                  </div>
+                  {e.status === 'failed' ? (
+                    <>
+                      <p className="error-text small">Refusé : {e.error}</p>
+                      <div className="row-actions">
+                        <button type="button" className="btn btn-secondary btn-sm" disabled={!online} onClick={() => void retry(e.id)}>
+                          Réessayer
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void discard(e.id)}>
+                          Supprimer
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="badge badge-info">À synchroniser</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="card table-wrap">
         <table>
@@ -173,7 +290,7 @@ export function StocksPage() {
                       />
                       <button type="submit" className="btn btn-secondary btn-sm">OK</button>
                     </form>
-                  ) : canWrite ? (
+                  ) : canWrite && !cachedAt ? (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing({ id: p.product_id, value: p.alert_threshold ?? '' })}>
                       {p.alert_threshold ? `${formatQty(p.alert_threshold)} ${p.unit}` : 'Définir'}
                     </button>
@@ -272,7 +389,7 @@ export function StocksPage() {
               <input inputMode="decimal" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
               {form.product_id && form.location_id && (
                 <span className="muted small">
-                  En stock : {current ? `${formatQty(current.quantity)} ${current.unit}` : '0'}
+                  En stock{cachedAt ? ' (copie locale)' : ''} : {current ? `${formatQty(current.quantity)} ${current.unit}` : '0'}
                 </span>
               )}
             </label>

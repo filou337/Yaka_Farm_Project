@@ -28,8 +28,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Polices comprises : l'interface garde sa typographie hors ligne.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Polices et logos (webp) compris : l'interface garde sa typographie et son logo hors ligne.
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         // Seuls les fichiers statiques de l'interface sont mis en cache.
         // Les réponses /api ne passent jamais par le cache HTTP générique (Architecture §4).
         navigateFallbackDenylist: [/^\/api\//],
