@@ -2,8 +2,24 @@
   "name": "Yaka Farm — Kit graphique",
   "id": "1647830226506917227",
   "api": "1.0.0",
-  "editorType": ["figma"],
+  "editorType": [
+    "figma"
+  ],
   "main": "code.js",
   "documentAccess": "dynamic-page",
-  "networkAccess": {"allowedDomains": ["none"]}
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  },
+  "menu": [
+    {
+      "name": "Créer le kit Jour · Papier et terre",
+      "command": "jour"
+    },
+    {
+      "name": "Créer le kit Nuit · Forêt mate",
+      "command": "nuit"
+    }
+  ]
 }

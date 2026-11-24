@@ -1,8 +1,9 @@
 async function build() {
- const {tokens,typography,gaps,radii,components,boards} = design;
+ const design = makeDesign(figma.command === "jour" ? "jour" : "nuit");
+ const {tokens,typography,gaps,radii,components,boards,textureLevels,theme,label} = design;
  const page = figma.currentPage;
- if (!Object.keys(yakaIcons).length) { figma.closePlugin("Préparez les icônes avec node preparer-icones.cjs, puis relancez le générateur."); return; }
- if (page.children.some(n=>n.getPluginData("yaka-kit")==="1")) {
+ const grain = figma.createImage(figma.base64Decode(yakaGrain));
+ if (page.children.some(n=>n.getPluginData("yaka-kit")===theme)) {
   figma.closePlugin("Le kit est déjà présent sur cette page."); return;
  }
  const fonts = {};
@@ -32,9 +33,9 @@ async function build() {
   catch { fontFallbacks.push("Gambarino"); }
  } else fontFallbacks.push("Gambarino");
  if (fonts.Regular.family!=="Satoshi") fontFallbacks.push("Satoshi");
- const collection = figma.variables.createVariableCollection("Yaka Farm / Fondations");
+ const collection = figma.variables.createVariableCollection("Yaka Farm / "+label+" / Fondations");
  const mode = collection.defaultModeId;
- collection.renameMode(mode,"Forêt");
+ collection.renameMode(mode,label);
  const variables={}, styles={}, masters={};
  const rgb = hex => ({r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255});
  for (const [name,hex] of Object.entries(tokens)) {
@@ -46,10 +47,17 @@ async function build() {
  for (const [key,[fontSize,lineHeight,weight]] of Object.entries(typography)) {
   const style=figma.createTextStyle();
   const displayNames={DisplayBoska:"Accueil / Boska 600",DisplayGambarino:"Accueil / Gambarino 400"};
-  style.name="Yaka Farm / "+(displayNames[key]||key);style.fontName=fonts[weight];style.fontSize=fontSize;
+  style.name="Yaka Farm / "+label+" / "+(displayNames[key]||key);style.fontName=fonts[weight];style.fontSize=fontSize;
   style.lineHeight={unit:"PIXELS",value:lineHeight};styles[key]=style;
  }
  const paint = key => figma.variables.setBoundVariableForPaint({type:"SOLID",color:rgb(tokens[key])},"color",variables[key]);
+ const textureStyles = {};
+ for (const [level,opacity] of Object.entries(textureLevels)) {
+  const style = figma.createPaintStyle();
+  style.name = "Yaka Farm / "+label+" / Grain papier / " + level;
+  style.paints = [{type:"IMAGE",scaleMode:"TILE",scalingFactor:1,imageHash:grain.hash,opacity}];
+  textureStyles[level]=style;
+ }
  const skin=(node,spec)=>{
   node.fills=spec.fill?[paint(spec.fill)]:[];
   if(spec.stroke){node.strokes=[paint(spec.stroke)];node.strokeWeight=spec.stroke==="focus/ring"?2:1;}
@@ -65,6 +73,17 @@ async function build() {
     if(prop)values[prop]=value;
    }
    if(Object.keys(values).length)node.setProperties(values);
+  } else if(spec.type==="shape"){
+   node=figma.createNodeFromSvg('<svg xmlns="http://www.w3.org/2000/svg" width="'+spec.w+'" height="'+spec.h+'"><path fill="'+tokens[spec.fill]+'" d="'+spec.path+'"/></svg>');
+   parent.appendChild(node);node.name=spec.name;
+  } else if(spec.type==="texture"){
+   node=figma.createRectangle();parent.appendChild(node);node.name=spec.name;
+   node.resize(spec.w,spec.h);node.cornerRadius=spec.r;
+   await node.setFillStyleIdAsync(textureStyles[spec.level].id);
+   node.locked=true;
+  } else if(spec.type==="icon" && !yakaIcons[spec.key]){
+   node=figma.createFrame();parent.appendChild(node);node.name=spec.name;
+   node.resize(spec.w,spec.h);node.fills=[];
   } else if(spec.type==="icon"){
    node=figma.createNodeFromSvg('<svg xmlns="http://www.w3.org/2000/svg" width="'+spec.w+'" height="'+spec.h+'" viewBox="0 0 24 24">'+iconPaths(yakaIcons[spec.key],tokens[spec.fill])+'</svg>');
    parent.appendChild(node);node.name=spec.name;
@@ -80,8 +99,8 @@ async function build() {
   node.x=spec.x;node.y=spec.y;return node;
  }
  const startX=page.children.length?Math.ceil(Math.max(...page.children.map(n=>n.x+n.width))/100)*100+160:0;
- const shelf=figma.createFrame(); shelf.name="Yaka Farm / Composants maîtres";shelf.fills=[];shelf.clipsContent=false;
- shelf.setPluginData("yaka-kit","1");
+ const shelf=figma.createFrame(); shelf.name="Yaka Farm / "+label+" / Composants maîtres";shelf.fills=[];shelf.clipsContent=false;
+ shelf.setPluginData("yaka-kit",theme);
  try {
  let y=0;
  for(const group of [...new Set(components.map(c=>c.group))]){
@@ -113,13 +132,17 @@ async function build() {
  }
  shelf.resize(1160,y);
  shelf.x=startX+2500;shelf.y=0;
- const placements=[[0,0],[0,1080],[1200,0],[1200,880]];
+ const placements=[[0,0],[0,1530],[1200,0],[1200,880],[2500,0],[2500,780]];
+ shelf.x=startX+3750;
  const exported=[];
  for(const [i,spec] of boards.entries()){
-  const item=await draw(page,spec);item.x=startX+placements[i][0];item.y=placements[i][1];exported.push(item);
+  const item=await draw(page,spec);item.name=label+" / "+item.name;item.x=startX+placements[i][0];item.y=placements[i][1];exported.push(item);
  }
  page.selection=exported;figma.viewport.scrollAndZoomIntoView([exported[0],exported[2]]);
- figma.closePlugin(fontFallbacks.length?"Kit créé. Polices de secours utilisées pour : "+fontFallbacks.join(", "):"Kit Yaka Farm créé.");
+ const notices = [];
+ if (!Object.keys(yakaIcons).length) notices.push("Icônes à préparer avec node preparer-icones.cjs.");
+ if (fontFallbacks.length) notices.push("Polices de secours : "+fontFallbacks.join(", ")+".");
+ figma.closePlugin(["Kit Yaka Farm "+label+" créé.",...notices].join(" "));
  } catch(error){figma.closePlugin("Création interrompue : "+error.message);}
 }
 build().catch(error=>figma.closePlugin("Impossible de créer le kit : "+error.message));

@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
-const {components,boards} = require("./design.js");
+const {components,boards} = require("./design.js")();
 
 process.chdir(__dirname);
 const packageVersion = "@untitledui/icons@0.0.23";

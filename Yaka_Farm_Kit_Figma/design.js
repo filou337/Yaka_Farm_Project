@@ -1,9 +1,33 @@
-const tokens = {
- "surface/canvas":"#171E1A","surface/panel":"#212C25","surface/raised":"#2C3E2D",
- "border/subtle":"#3B4D40","border/control":"#718779","text/main":"#ECECEC","text/muted":"#B7C8BC",
- "action/default":"#ACD9B6","action/hover":"#C4E7CD","action/pressed":"#94C9A2","action/ink":"#17251B",
+function makeDesign(theme = "nuit") {
+const day = theme === "jour";
+const nightTokens = {
+ "surface/canvas":"#1C271F","surface/panel":"#25342A","surface/raised":"#324239",
+ "border/subtle":"#3B4D40","border/control":"#718779","text/main":"#FAF2DF","text/muted":"#CAD6C8",
+ "action/default":"#B4D1AD","action/hover":"#C1DBBB","action/pressed":"#9FBE98","action/ink":"#17251B",
  "focus/ring":"#D7ED9C","state/success":"#94C9A2","state/warning":"#E9C886","state/error":"#FFB4A9",
- "state/info":"#A8D3ED","chart/in":"#94C9A2","chart/out":"#BC9D60","art/sage":"#7BA785","art/field":"#4C6850"
+ "state/info":"#A8D3ED","chart/in":"#94C9A2","chart/out":"#BC9D60","art/sage":"#7BA785","art/field":"#4C6850",
+ "paper/cream":"#F7F2E7","paper/sand":"#D8C29A","paper/ink":"#203329",
+ "paper/muted":"#4C6053","paper/border":"#7B8C7D","art/leaf":"#384F3B","art/sun":"#C5A46A",
+ "paper/button":"#245A40"
+};
+const dayTokens = {
+ "surface/canvas":"#EEE6D8","surface/panel":"#FAF5EC","surface/raised":"#E7DCCB",
+ "border/subtle":"#D4C5B2","border/control":"#827363","text/main":"#424340","text/muted":"#50594D",
+ "action/default":"#93441A","action/hover":"#7D3617","action/pressed":"#65270F","action/ink":"#FFF8ED",
+ "focus/ring":"#93441A","state/success":"#3D5845","state/warning":"#75421C","state/error":"#842D22",
+ "state/info":"#3C5969","chart/in":"#606C5A","chart/out":"#B67332","art/sage":"#C18845","art/field":"#B67332",
+ "paper/cream":"#FAF5EC","paper/sand":"#DEBF99","paper/ink":"#430C05",
+ "paper/muted":"#574733","paper/border":"#827363","art/leaf":"#606C5A","art/sun":"#DAAB3A",
+ "paper/button":"#93441A"
+};
+const tokens = day ? {
+ ...dayTokens, "text/accent":"#93441A", "text/on-leaf":"#FFF8ED",
+ "text/on-paper-button":"#FFF8ED", "art/ridge":"#B0B9A8", "art/title":"#430C05",
+ "surface/hover":"#EADAC4"
+} : {
+ ...nightTokens, "text/accent":nightTokens["action/default"], "text/on-leaf":nightTokens["text/main"],
+ "text/on-paper-button":nightTokens["text/main"], "art/ridge":nightTokens["action/default"],
+ "art/title":nightTokens["text/main"], "surface/hover":nightTokens["art/field"]
 };
 const typography = {
  Display:[56,64,"Bold"], DisplayBoska:[46,54,"Boska600"], DisplayGambarino:[46,54,"Gambarino"], H1:[36,44,"Bold"], H2:[26,34,"Bold"], H3:[20,28,"Bold"],
@@ -17,6 +41,11 @@ const line = (name,x,y,w,fill="border/subtle") => box(name,x,y,w,1,fill);
 const frame = (name,x,y,w,h,fill,children=[],r=0) => ({type:"frame",name,x,y,w,h,fill,r,children});
 const instance = (key,x,y,overrides={}) => ({type:"instance",key,x,y,overrides});
 const icon = (key,x,y,w,fill="text/muted") => ({type:"icon",name:"Icône / "+key,key,x,y,w,h:w,fill});
+const textureLevels = {Léger:0.10, Subtil:0.28, Marqué:0.52};
+const texture = (x,y,w,h,level,r=0) => ({
+ type:"texture",name:"Texture / Grain papier / "+level,x,y,w,h,level,r
+});
+const shape = (name,w,h,path,fill) => ({type:"shape",name,x:0,y:0,w,h,path,fill});
 const components = [];
 function variant(group, properties, w, h, children, options={}) {
  const key = group + "/" + properties;
@@ -27,7 +56,7 @@ for (const type of ["Primaire","Secondaire","Discret","Danger"]) {
  for (const state of ["Repos","Survol","Pressé","Focus","Désactivé","Chargement"]) {
   const danger = type==="Danger", primary=type==="Primaire";
   let fill = primary ? "action/default" : type==="Discret" ? null : "surface/raised";
-  if(state==="Survol") fill=primary?"action/hover":"art/field";
+  if(state==="Survol") fill=primary?"action/hover":"surface/hover";
   if(state==="Pressé") fill=primary?"action/pressed":"surface/panel";
   if(state==="Désactivé") fill="surface/raised";
   const ink = state==="Désactivé"?"text/muted":primary?"action/ink":danger?"state/error":"text/main";
@@ -55,7 +84,7 @@ const destinations = [["Vue d’ensemble","Grid01"],["Opérations","Receipt"],["
  ["Investissements","TrendUp01"],["Imports","UploadCloud01"],["Autorisations","ShieldTick"]];
 const navKey = (name,state) => "Destination="+name+", État="+state;
 for (const [name,glyph] of destinations) for (const state of ["Repos","Actif","Focus"]) variant("Navigation/Lien",navKey(name,state),176,44,[
- icon(glyph,8,10,24,state==="Actif"?"action/default":"text/muted"),
+ icon(glyph,8,10,24,state==="Actif"?"text/accent":"text/muted"),
  label("Libellé",39,12,name,"Label")
 ],{fill:state==="Actif"?"surface/raised":null,stroke:state==="Focus"?"focus/ring":undefined,r:8});
 variant("Action/Nouvelle opération","Format=Bureau",178,44,[
@@ -70,26 +99,27 @@ const secondary="Action/Bouton/Type=Secondaire, État=Repos";
 const connected="Retour/Statut/État=Connecté";
 const offline="Retour/Statut/État=Hors ligne";
 variant("Navigation/Barre outils","Format=Bureau",1120,64,[
- label("Marque",20,18,"yaka farm","H3","action/default"),label("Fil d’Ariane",176,22,"Gestion  /  Vue d’ensemble","Label","text/muted"),
+ texture(0,0,1120,64,"Léger",12),label("Marque",20,18,"yaka farm","H3","text/accent"),label("Fil d’Ariane",176,22,"Gestion  /  Vue d’ensemble","Label","text/muted"),
  instance(connected,576,16),instance("Filtres/Devise/État=Repos",748,10),instance("Action/Nouvelle opération/Format=Bureau",934,10)
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Barre outils","Format=Mobile",390,60,[
- label("Marque",16,16,"yaka farm","H3","action/default"),instance(offline,212,14),icon("Menu01",166,18,24,"text/main")
+ texture(0,0,390,60,"Léger",12),label("Marque",16,16,"yaka farm","H3","text/accent"),instance(offline,212,14),icon("Menu01",166,18,24,"text/main")
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Latérale","Format=Bureau",200,510,[
- label("Section",12,12,"ESPACE DE GESTION","Caption","text/muted"),
+ texture(0,0,200,510,"Léger",12),label("Section",12,12,"ESPACE DE GESTION","Caption","text/muted"),
  ...destinations.map(([name],i)=>instance("Navigation/Lien/"+navKey(name,i===0?"Actif":"Repos"),12,40+i*48)),
  line("Séparation",12,356,176),label("Profil",16,372,"Jordan · Administrateur","Label","text/muted")
 ],{fill:"surface/panel",r:12});
 variant("Navigation/Barre basse","Format=Mobile",358,56,[
+ texture(0,0,358,56,"Léger",12),
  ...[["Accueil","Home01"],["Opérations","Receipt"],["Stocks","Package"],["Plus","DotsHorizontal"]].flatMap(([name,glyph],i)=>{
-  const ink=i===0?"action/default":"text/muted";
+  const ink=i===0?"text/accent":"text/muted";
   return [icon(glyph,32+i*90,4,24,ink),label("Onglet "+name,[23,105,205,301][i],32,name,"Caption",ink)];
  })
 ],{fill:"surface/panel",r:12});
 variant("Filtres/Période","État=Repos",210,44,[label("Libellé",12,12,"30 derniers jours","Label"),icon("ChevronDown",178,12,20,"text/main")],{fill:"surface/raised",r:8});
 variant("Données/Carte KPI","État=Repos",248,112,[
- label("Indicateur",16,12,"Trésorerie disponible","Label","text/muted"),label("Valeur",16,35,"8 600 €","Metric"),label("Détail",16,82,"Voir les mouvements →","Caption","action/default")
+ label("Indicateur",16,12,"Trésorerie disponible","Label","text/muted"),label("Valeur",16,35,"8 600 €","Metric"),label("Détail",16,82,"Voir les mouvements →","Caption","text/accent")
 ],{fill:"surface/panel",r:12,stroke:"border/subtle"});
 variant("Données/Ligne","État=Repos",616,52,[
  label("Opération",12,16,"Récolte et vente","Label"),label("Activité",224,16,"Maraîchage","Label","text/muted"),
@@ -117,12 +147,32 @@ variant("Retour/Vide","État=Sans données",390,114,[
  label("Détail",16,44,"Choisissez une autre période pour voir vos données.","Caption","text/muted")
 ],{fill:"surface/panel",r:12,stroke:"border/subtle"});
 
+for (const [name,fill,ink] of [
+ ["Crème","paper/cream","paper/ink"], ["Sable","paper/sand","paper/ink"], [day?"Sauge":"Feuille","art/leaf","text/on-leaf"]
+]) for (const level of ["Sans","Léger","Subtil","Marqué"]) variant(
+ "Surface/Papier", "Teinte="+name+", Grain="+level, 248,104,[
+  ...(level==="Sans"?[]:[texture(0,0,248,104,level,12)]),
+  label("Libellé",16,66,name+" · "+level,"Label",ink)
+ ],{fill,r:12}
+);
+variant("Public/Bouton","Type=Connexion",290,46,[
+ label("Libellé",18,12,"Se connecter","Label","text/on-paper-button")
+],{fill:"paper/button",r:8});
+variant("Public/Champ","Type=Connexion",290,69,[
+ label("Libellé",0,0,"Adresse e-mail","Label","paper/ink"),
+ box("Contour",0,25,290,44,"paper/cream",8,"paper/border"),
+ label("Valeur",12,36,"prenom@exemple.fr","Label","paper/muted")
+]);
+
 const boards = [];
-function board(name,w,h,children){boards.push(frame(name,0,0,w,h,"surface/canvas",children));}
+function board(name,w,h,children){
+ const backgroundGrain = day ? "Subtil" : "Léger";
+ boards.push(frame(name,0,0,w,h,"surface/canvas",[texture(0,0,w,h,backgroundGrain),...children]));
+}
 const header=(section,title,description)=>[
- label("Rubrique",40,30,section,"Caption","action/default"),label("Titre",40,56,title,"H1"),label("Description",40,110,description,"Body","text/muted")
+ label("Rubrique",40,30,section,"Caption","text/accent"),label("Titre",40,56,title,"H1"),label("Description",40,110,description,"Body","text/muted")
 ];
-board("01 — Fondations",1120,1000,[
+board("01 — Fondations",1120,1450,[
  ...header("YAKA FARM / CHARTE","Fondations","Une interface agricole sobre, lisible sur le terrain et au bureau."),
  ...Object.entries(tokens).map(([key,value],i)=> {
   const x=40+i%5*208,y=180+Math.floor(i/5)*106;
@@ -130,21 +180,24 @@ board("01 — Fondations",1120,1000,[
    box("Échantillon",8,8,176,34,key,8,"border/subtle"),label("Nom",9,48,key,"Caption"),label("Code HEX",9,67,value,"Caption","text/muted")
   ],8);
  }),
- label("Titre typo",40,644,"Typographie · Titres d’accueil","H2"),
- label("Boska / Légende",42,690,"CHOIX PRINCIPAL  ·  BOSKA VARIABLE 600","Caption","action/default"),
- label("Boska / Titre",40,716,"La terre. Les chiffres.","DisplayBoska"),
- label("Gambarino / Légende",574,690,"ALTERNATIVE  ·  GAMBARINO REGULAR","Caption","action/default"),
- label("Gambarino / Titre",572,716,"La terre. Les chiffres.","DisplayGambarino"),
- label("Corps",42,775,"Pilotage financier des activités agricoles.","Body","text/muted"),
- label("Montant",42,819,"125 000 XOF  ·  1 250,00 €","Metric"),
- label("Règles",42,887,"Espacement 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64  ·  Rayons 8 / 12 / 16 / 24","Label","text/muted"),
- label("Calques",42,923,"Structure des écrans : Navigation → En-tête → Filtres → Contenu → Retours","Label","text/muted")
+ label("Titre typo",40,956,"Typographie · Titres d’accueil","H2"),
+ label("Boska / Légende",42,1002,"CHOIX PRINCIPAL  ·  BOSKA VARIABLE 600","Caption","text/accent"),
+ label("Boska / Titre",40,1028,"La terre. Les chiffres.","DisplayBoska"),
+ label("Gambarino / Légende",574,1002,"ALTERNATIVE  ·  GAMBARINO REGULAR","Caption","text/accent"),
+ label("Gambarino / Titre",572,1028,"La terre. Les chiffres.","DisplayGambarino"),
+ label("Corps",42,1087,"Pilotage financier des activités agricoles.","Body","text/muted"),
+ label("Montant",42,1131,"125 000 XOF  ·  1 250,00 €","Metric"),
+ label("Règles",42,1191,"Espacement 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64  ·  Rayons 8 / 12 / 16 / 24","Label","text/muted"),
+ label("Calques",42,1227,"Structure des écrans : Navigation → En-tête → Filtres → Contenu → Retours","Label","text/muted"),
+ instance("Surface/Papier/Teinte=Crème, Grain=Léger",40,1180),
+ instance("Surface/Papier/Teinte=Sable, Grain=Marqué",320,1180),
+ instance("Surface/Papier/Teinte="+(day?"Sauge":"Feuille")+", Grain=Subtil",600,1180)
 ]);
 const catalog=[...header("YAKA FARM / BIBLIOTHÈQUE","Composants et états","Variantes de saisie, navigation, données et retours d’état.")];
 let cy=166;
 for(const group of [...new Set(components.map(c=>c.group))]){
  const items=components.filter(c=>c.group===group);
- catalog.push(label("Catégorie "+group,40,cy,group,"H3","action/default"));cy+=40;
+ catalog.push(label("Catégorie "+group,40,cy,group,"H3","text/accent"));cy+=40;
  let cx=40,row=0;
  for(const c of items){
   if(cx+c.w>1120 && cx>40){cx=40;cy+=row+38;row=0;}
@@ -157,7 +210,7 @@ for(const group of [...new Set(components.map(c=>c.group))]){
 board("02 — Composants",1160,cy,catalog);
 board("03 — Tableau de bord bureau",1200,810,[
  instance("Navigation/Barre outils/Format=Bureau",40,32),instance("Navigation/Latérale/Format=Bureau",40,116),
- frame("Contenu / Tableau de bord",264,116,896,656,null,[
+ frame("Contenu / Tableau de bord",264,116,1002,656,null,[
   label("Titre",0,0,"Vue d’ensemble","H1"),label("Périmètre",0,52,"Toutes les activités · situation au 23 novembre","Label","text/muted"),
   frame("Filtres",0,87,600,44,null,[instance("Filtres/Période/État=Repos",0,0),instance(secondary,222,0,{Libellé:"Toutes les activités"})]),
   frame("Synthèse",0,155,800,112,null,[
@@ -188,5 +241,52 @@ board("04 — Saisie mobile et hors ligne",390,828,[
  ]),
  instance("Navigation/Barre basse/Format=Mobile",16,754)
 ]);
-const design={tokens,typography,gaps,radii,components,boards};
-if(typeof module!=="undefined") module.exports=design;
+board("05 — Accueil",1120,704,[
+ frame("Barre d’accueil",28,24,1064,66,"surface/panel",[
+  texture(0,0,1064,66,"Léger",12),
+  label("Marque",20,18,"yaka farm","H3","text/accent"),
+  instance(primary,862,11,{Libellé:"Se connecter"})
+ ],12),
+ label("Rubrique",54,151,"VOTRE PROJET · VOS FINANCES · ENSEMBLE","Caption","text/accent"),
+ label("Titre / Ligne 1",50,191,"Cultivons une vision","DisplayBoska","art/title"),
+ label("Titre / Ligne 2",50,243,"claire de vos finances.","DisplayBoska","art/title"),
+ label("Introduction / Ligne 1",54,332,"Suivez les apports, les dépenses et les récoltes","Body","text/muted"),
+ label("Introduction / Ligne 2",54,358,"de Yaka Farm, où que vous soyez.","Body","text/muted"),
+ instance(primary,54,421,{Libellé:"Accéder à mon espace"}),
+ frame("Illustration / Paysage mat",636,132,416,378,"art/leaf",[
+  box("Soleil",265,54,80,80,"art/sun",40),
+  shape("Colline",416,378,"M0 216 C140 154 261 147 416 176 V330 Q416 378 368 378 H48 Q0 378 0 330 Z","art/field"),
+  shape("Champ",416,378,"M0 225 C102 177 259 221 416 283 V330 Q416 378 368 378 H48 Q0 378 0 330 Z","art/sage"),
+  shape("Sillon",416,378,"M9 359 C129 291 265 277 416 300 V330 Q416 378 368 378 H48 Q22 378 9 359 Z","art/ridge"),
+  texture(0,0,416,378,"Marqué",48)
+ ],48),
+ ...[["Chaque apport compte.","Un historique clair des contributions."],
+     ["Chaque activité se suit.","Les revenus et dépenses au même endroit."],
+     ["Même sans réseau.","Consultez les données déjà synchronisées."]].flatMap(([title,detail],i)=>{
+  const x=54+i*343;
+  return [line("Séparation",x,565,300),label("Titre",x,584,title,"H3"),label("Détail",x,624,detail,"Label","text/muted")];
+ })
+]);
+board("06 — Connexion",1120,650,[
+ label("Marque",52,35,"yaka farm","H3","text/accent"),
+ label("Retour",897,40,"Retour à l’accueil","Label","text/muted"),
+ frame("Panneau / Papier sable",52,101,532,496,"paper/sand",[
+  texture(0,0,532,496,"Marqué",18),
+  label("Rubrique",34,106,"BIENVENUE DANS VOTRE ESPACE","Caption","paper/ink"),
+  label("Titre / Ligne 1",32,154,"Le projet avance.","DisplayBoska","paper/ink"),
+  label("Titre / Ligne 2",32,209,"Gardons le cap","DisplayBoska","paper/ink"),
+  label("Titre / Ligne 3",32,264,"ensemble.","DisplayBoska","paper/ink"),
+  label("Détail",34,356,"Consultez les données accessibles à votre compte.","Label","paper/muted")
+ ],18),
+ frame("Formulaire / Papier crème",608,101,460,496,"paper/cream",[
+  label("Titre",44,50,"Connexion","H2","paper/ink"),
+  label("Détail",44,92,"Utilisez le compte créé par votre administrateur.","Label","paper/muted"),
+  instance("Public/Champ/Type=Connexion",44,137),
+  instance("Public/Champ/Type=Connexion",44,226,{Libellé:"Mot de passe",Valeur:"••••••••"}),
+  label("Aide",44,313,"Mot de passe oublié ?","Label","paper/button"),
+  instance("Public/Bouton/Type=Connexion",44,359)
+ ],18)
+]);
+return {tokens,typography,gaps,radii,components,boards,textureLevels,theme,label:day?"Jour · Papier et terre":"Nuit · Forêt mate"};
+}
+if(typeof module!=="undefined") module.exports=makeDesign;

@@ -1,0 +1,140 @@
+{
+  "theme": "jour",
+  "label": "Jour · Papier et terre",
+  "color": {
+    "surface/canvas": "#EEE6D8",
+    "surface/panel": "#FAF5EC",
+    "surface/raised": "#E7DCCB",
+    "border/subtle": "#D4C5B2",
+    "border/control": "#827363",
+    "text/main": "#424340",
+    "text/muted": "#50594D",
+    "action/default": "#93441A",
+    "action/hover": "#7D3617",
+    "action/pressed": "#65270F",
+    "action/ink": "#FFF8ED",
+    "focus/ring": "#93441A",
+    "state/success": "#3D5845",
+    "state/warning": "#75421C",
+    "state/error": "#842D22",
+    "state/info": "#3C5969",
+    "chart/in": "#606C5A",
+    "chart/out": "#B67332",
+    "art/sage": "#C18845",
+    "art/field": "#B67332",
+    "paper/cream": "#FAF5EC",
+    "paper/sand": "#DEBF99",
+    "paper/ink": "#430C05",
+    "paper/muted": "#574733",
+    "paper/border": "#827363",
+    "art/leaf": "#606C5A",
+    "art/sun": "#DAAB3A",
+    "paper/button": "#93441A",
+    "text/accent": "#93441A",
+    "text/on-leaf": "#FFF8ED",
+    "text/on-paper-button": "#FFF8ED",
+    "art/ridge": "#B0B9A8",
+    "art/title": "#430C05",
+    "surface/hover": "#EADAC4"
+  },
+  "typography": {
+    "Display": [
+      56,
+      64,
+      "Bold"
+    ],
+    "DisplayBoska": [
+      46,
+      54,
+      "Boska600"
+    ],
+    "DisplayGambarino": [
+      46,
+      54,
+      "Gambarino"
+    ],
+    "H1": [
+      36,
+      44,
+      "Bold"
+    ],
+    "H2": [
+      26,
+      34,
+      "Bold"
+    ],
+    "H3": [
+      20,
+      28,
+      "Bold"
+    ],
+    "Body": [
+      16,
+      24,
+      "Regular"
+    ],
+    "Label": [
+      14,
+      20,
+      "Medium"
+    ],
+    "Caption": [
+      12,
+      16,
+      "Medium"
+    ],
+    "Metric": [
+      32,
+      40,
+      "Bold"
+    ]
+  },
+  "fontRoles": {
+    "Regular": {
+      "family": "Satoshi",
+      "weight": 400
+    },
+    "Medium": {
+      "family": "Satoshi",
+      "weight": 500
+    },
+    "Bold": {
+      "family": "Satoshi",
+      "weight": 700
+    },
+    "Boska600": {
+      "family": "Boska",
+      "weight": 600
+    },
+    "Gambarino": {
+      "family": "Gambarino",
+      "weight": 400
+    }
+  },
+  "space": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64
+  ],
+  "radius": [
+    8,
+    12,
+    16,
+    24,
+    999
+  ],
+  "texture": {
+    "asset": "Textures/Grain_papier.png",
+    "tileSize": 256,
+    "opacity": {
+      "Léger": 0.1,
+      "Subtil": 0.28,
+      "Marqué": 0.52
+    }
+  }
+}
