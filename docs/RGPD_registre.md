@@ -40,9 +40,9 @@ Sur un appareil personnel, une copie des données utiles est gardée dans le nav
 
 1. La demande arrive à l'adresse de contact. Réponse sous un mois au plus.
 2. **Suppression de compte :**
-   - Désactiver le membre tout de suite : écran Membres. Ses sessions sont coupées.
-   - Puis anonymiser ses données : e-mail et mot de passe supprimés, nom remplacé par « Ancien membre ».
-   - **À faire :** il n'existe pas encore de commande d'anonymisation dans `app.cli`. Elle doit être codée avant la publication.
+   - Désactiver le membre tout de suite : écran Membres, bouton « Désactiver ». Ses sessions sont coupées.
+   - Puis l'anonymiser : bouton « Anonymiser », réservé à Jordan, confirmation en tapant ANONYMISER. L'e-mail, le mot de passe, les sessions et les droits sont supprimés. Le nom devient « Ancien membre », y compris dans le journal d'audit. Les opérations restent, rattachées à ce nom.
+   - Limite : un nom écrit à la main dans une note ou un libellé d'opération n'est pas effacé automatiquement. Le vérifier à la main.
 3. Noter la demande et sa date de traitement ci-dessous.
 
 | Date | Demande | Traitée le | Par |

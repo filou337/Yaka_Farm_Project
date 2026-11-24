@@ -11,6 +11,7 @@ export function MembersPage() {
   const [form, setForm] = useState({ email: '', name: '', profile: 'MEMBER' as Profile })
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<{ member: Member; action: 'deactivate' | 'link' } | null>(null)
+  const [erase, setErase] = useState<{ member: Member; typed: string } | null>(null)
 
   const canWrite = me ? can(me, 'ACCESS:WRITE:PROJECT') : false
   const profiles: Profile[] = me?.profile === 'PRINCIPAL_ADMIN' ? ['MEMBER', 'ACCOUNTANT', 'ADMIN'] : ['MEMBER', 'ACCOUNTANT']
@@ -36,6 +37,8 @@ export function MembersPage() {
     }
   }
 
+  const anonymous = (m: Member) => m.email.endsWith('@anonyme.invalid')
+
   /** Règles affichées (le serveur les applique de toute façon). */
   function manageable(m: Member): boolean {
     if (!me || !canWrite || m.user_id === me.user_id || m.profile === 'PRINCIPAL_ADMIN') return false
@@ -54,6 +57,7 @@ export function MembersPage() {
     } finally {
       setBusy(false)
       setConfirm(null)
+      setErase(null)
     }
   }
 
@@ -157,6 +161,37 @@ export function MembersPage() {
         </div>
       )}
 
+      {erase && (
+        <form
+          className="card form alert-panel"
+          role="alertdialog"
+          aria-label="Anonymiser un compte"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void act(() => api.anonymizeMember(erase.member.user_id))
+          }}
+        >
+          <h2>Anonymiser {erase.member.display_name}</h2>
+          <p>
+            À faire après une demande de suppression de compte. <strong>Action définitive :</strong> l’e-mail, le mot de passe, les sessions et
+            les droits sont supprimés, et le nom devient « Ancien membre ». Les opérations restent dans l’historique des comptes, rattachées à
+            ce nom anonyme.
+          </p>
+          <label className="field">
+            Tapez ANONYMISER pour confirmer
+            <input autoFocus value={erase.typed} onChange={(e) => setErase({ ...erase, typed: e.target.value })} autoComplete="off" />
+          </label>
+          <div className="actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setErase(null)}>
+              Annuler
+            </button>
+            <button type="submit" className="btn btn-danger" disabled={busy || erase.typed !== 'ANONYMISER'}>
+              Anonymiser définitivement
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="card table-wrap">
         <table>
           <thead>
@@ -172,12 +207,16 @@ export function MembersPage() {
             {members.map((m) => (
               <tr key={m.user_id}>
                 <td>{m.display_name}</td>
-                <td>{m.email}</td>
+                <td>{anonymous(m) ? <span className="muted">Supprimé</span> : m.email}</td>
                 <td>{PROFILE_LABELS[m.profile]}</td>
                 <td>
-                  <span className={`badge ${m.active ? 'badge-ok' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
-                    {m.active ? 'Actif' : m.has_password ? 'Désactivé' : 'À activer'}
-                  </span>
+                  {anonymous(m) ? (
+                    <span className="badge badge-neutral">Anonymisé</span>
+                  ) : (
+                    <span className={`badge ${m.active ? 'badge-ok' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
+                      {m.active ? 'Actif' : m.has_password ? 'Désactivé' : 'À activer'}
+                    </span>
+                  )}
                 </td>
                 {canWrite && (
                   <td className="num">
@@ -194,9 +233,16 @@ export function MembersPage() {
                             </button>
                           )
                         )}
-                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm({ member: m, action: 'link' })}>
-                          Nouveau lien
-                        </button>
+                        {!anonymous(m) && (
+                          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm({ member: m, action: 'link' })}>
+                            Nouveau lien
+                          </button>
+                        )}
+                        {me?.profile === 'PRINCIPAL_ADMIN' && !m.active && !anonymous(m) && (
+                          <button type="button" className="btn btn-ghost btn-sm danger-text" disabled={busy} onClick={() => setErase({ member: m, typed: '' })}>
+                            Anonymiser
+                          </button>
+                        )}
                       </span>
                     )}
                   </td>

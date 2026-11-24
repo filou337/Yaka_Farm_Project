@@ -293,6 +293,7 @@ export const api = {
     request<MemberCreated>('POST', '/members', { email, display_name, profile }),
   deactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/deactivate`),
   reactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/reactivate`),
+  anonymizeMember: (userId: string) => request<Member>('POST', `/members/${userId}/anonymize`, { confirm: 'ANONYMISER' }),
   activationLink: (userId: string) => request<MemberCreated>('POST', `/members/${userId}/activation-link`),
 
   project: () => request<ProjectInfo>('GET', '/project'),

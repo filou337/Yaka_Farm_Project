@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -147,3 +148,14 @@ def reactivate_member(user_id: uuid.UUID, ctx: Context = Depends(require(Module.
 def member_activation_link(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberCreatedOut:
     target, token = _manage(db, accounts.new_activation_link, ctx.membership, user_id)
     return MemberCreatedOut(**_member_out(target).model_dump(), activation_token=token)
+
+
+class AnonymizeIn(BaseModel):
+    confirm: str  # doit valoir « ANONYMISER » : action irréversible
+
+
+@router.post("/members/{user_id}/anonymize")
+def anonymize_member(user_id: uuid.UUID, body: AnonymizeIn, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberOut:
+    if body.confirm != "ANONYMISER":
+        raise HTTPException(400, {"code": "confirmation_required", "message": "Confirmez en tapant ANONYMISER."})
+    return _member_out(_manage(db, accounts.anonymize, ctx.membership, user_id))

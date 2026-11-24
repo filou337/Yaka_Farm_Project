@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core import security
 from app.core.config import settings
-from app.models import Membership, Participant, Profile, Project, User, UserSession
+from app.models import AuditEvent, Membership, Participant, Profile, Project, User, UserSession
 from app.services import audit
 from app.services.permissions import default_grants
 
@@ -214,3 +214,39 @@ def new_activation_link(db: Session, actor: Membership, user_id) -> tuple[Member
     _revoke_sessions(db, user.id)
     audit.record(db, "member.activation_link", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user.id)
     return target, token
+
+
+ANONYMOUS_NAME = "Ancien membre"
+
+
+def anonymize(db: Session, actor: Membership, user_id) -> Membership:
+    """Droit à l'effacement (RGPD) : irréversible, réservé à l'administrateur principal.
+
+    Supprime l'e-mail, le mot de passe, les sessions et les droits ; le nom devient « Ancien membre ».
+    Les opérations restent (historique des comptes du projet), rattachées à ce nom anonyme.
+    Seule exception au principe « journal d'audit sans UPDATE » : on efface l'e-mail et le nom
+    recopiés dans l'événement de création du compte, obligation légale.
+    """
+    if actor.profile != Profile.PRINCIPAL_ADMIN:
+        raise AccountError("forbidden_profile", "Seul l'administrateur principal peut anonymiser un compte.")
+    target = _target(db, actor, user_id)
+    user = target.user
+    if user.email.endswith("@anonyme.invalid"):
+        raise AccountError("already_anonymized", "Ce compte est déjà anonymisé.")
+    user.email = f"{user.id.hex}@anonyme.invalid"  # unique, jamais une vraie adresse (domaine réservé .invalid)
+    user.password_hash = None
+    user.active = False
+    user.failed_logins = 0
+    user.locked_until = None
+    user.activation_token_hash = None
+    user.activation_expires_at = None
+    _revoke_sessions(db, user.id)
+    target.participant.display_name = ANONYMOUS_NAME
+    target.participant.external_ref = None
+    target.grants.clear()
+    target.acl_version += 1
+    for event in db.scalars(select(AuditEvent).where(AuditEvent.entity == "user", AuditEvent.entity_id == str(user.id))):
+        if isinstance(event.after, dict) and {"email", "display_name"} & set(event.after):
+            event.after = {**event.after, **{k: "[anonymisé]" for k in ("email", "display_name") if k in event.after}}
+    audit.record(db, "member.anonymized", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user.id)
+    return target

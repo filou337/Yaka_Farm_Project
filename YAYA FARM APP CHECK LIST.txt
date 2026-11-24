@@ -98,7 +98,7 @@ Qualité et sécurité
 [~] Politique de confidentialité : page /confidentialite FAITE (publique, sans connexion) - cases [À COMPLÉTER] à remplir, puis en ligne avec le domaine
 [~] Mentions légales : page /mentions-legales FAITE - éditeur et hébergeur à compléter
 [~] Registre des traitements RGPD : docs/RGPD_registre.md FAIT - responsable, hébergeur et durée de conservation à compléter
-[~] Suppression de compte : page /suppression-compte FAITE (lien à donner à Google) ; commande d'anonymisation À CODER
+[x] Suppression de compte : page /suppression-compte (lien à donner à Google) + bouton « Anonymiser » pour Jordan (écran Membres)
 [ ] Informer les membres (données financières personnelles) et recueillir leur accord
 
 ==================================================================================================================================================
