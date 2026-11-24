@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/Logo'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { LegalLinks } from './LegalPages'
 
 export function WelcomePage() {
   return (
@@ -50,6 +51,9 @@ export function WelcomePage() {
           <p className="muted small">Consultez les données déjà synchronisées.</p>
         </div>
       </section>
+      <footer className="site-foot">
+        <LegalLinks />
+      </footer>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { ActivatePage } from './pages/ActivatePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ImportPage } from './pages/ImportPage'
+import { AccountDeletionPage, LegalNoticePage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
 import { MembersPage } from './pages/MembersPage'
 import { OperationDetailPage } from './pages/OperationDetailPage'
@@ -17,12 +18,20 @@ export default function App() {
   const { me, loading } = useAuth()
   if (loading) return <div className="splash" aria-busy="true">Chargement…</div>
 
+  // Pages légales publiques (exigées par Google Play), connecté ou non.
+  const legal = [
+    <Route key="c" path="/confidentialite" element={<PrivacyPage />} />,
+    <Route key="m" path="/mentions-legales" element={<LegalNoticePage />} />,
+    <Route key="s" path="/suppression-compte" element={<AccountDeletionPage />} />,
+  ]
+
   if (!me) {
     return (
       <Routes>
         <Route path="/" element={<WelcomePage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/activation" element={<ActivatePage />} />
+        {legal}
         <Route path="*" element={<Navigate to="/connexion" replace />} />
       </Routes>
     )
@@ -42,6 +51,7 @@ export default function App() {
         <Route path="/stocks" element={<StocksPage />} />
         <Route path="/import" element={<ImportPage />} />
       </Route>
+      {legal}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

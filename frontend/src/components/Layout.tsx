@@ -65,6 +65,9 @@ export function Layout() {
             <span className="muted">{PROFILE_LABELS[me.profile]}</span>
           </div>
           <ThemeToggle />
+          <NavLink to="/confidentialite" className="btn btn-ghost">
+            Confidentialité
+          </NavLink>
           <button type="button" className="btn btn-ghost" onClick={onLogout}>
             Se déconnecter
           </button>

@@ -10,6 +10,7 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 
 État au 23/11/2026 : V1 codée et testée (91 tests serveur + tests hors ligne de bout en bout, CI verte).
 Prochaine étape : louer le serveur + acheter le domaine (§2), puis installation (DEPLOIEMENT.md) et Play Store (§5-7).
+Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registre RGPD, journaux serveur limités en taille.
 
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
@@ -91,10 +92,10 @@ Qualité et sécurité
 ==================================================================================================================================================
 4. OBLIGATIONS LÉGALES (RGPD + Google)
 ==================================================================================================================================================
-[ ] Politique de confidentialité publiée sur une URL publique (ex. yakafarm.fr/confidentialite) - exigée par Google
-[ ] Mentions légales sur le site
-[ ] Registre des traitements RGPD (quelles données, pourquoi, combien de temps)
-[ ] Procédure de suppression de compte et de données (Google demande un lien pour la demander)
+[~] Politique de confidentialité : page /confidentialite FAITE (publique, sans connexion) - cases [À COMPLÉTER] à remplir, puis en ligne avec le domaine
+[~] Mentions légales : page /mentions-legales FAITE - éditeur et hébergeur à compléter
+[~] Registre des traitements RGPD : docs/RGPD_registre.md FAIT - responsable, hébergeur et durée de conservation à compléter
+[~] Suppression de compte : page /suppression-compte FAITE (lien à donner à Google) ; commande d'anonymisation À CODER
 [ ] Informer les membres (données financières personnelles) et recueillir leur accord
 
 ==================================================================================================================================================

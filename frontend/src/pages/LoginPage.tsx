@@ -4,6 +4,7 @@ import { ApiError } from '../api'
 import { useAuth } from '../authContext'
 import { Logo } from '../components/Logo'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { LegalLinks } from './LegalPages'
 
 export function LoginPage() {
   const { login, notice } = useAuth()
@@ -88,6 +89,9 @@ export function LoginPage() {
           <p className="muted small">Mot de passe oublié ? Demandez un nouveau lien à votre administrateur.</p>
         </form>
       </div>
+      <footer className="site-foot">
+        <LegalLinks />
+      </footer>
     </div>
   )
 }

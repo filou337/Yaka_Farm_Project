@@ -1,0 +1,50 @@
+# Yaka Farm · Registre des traitements (RGPD, article 30)
+
+Dernière mise à jour : 24/11/2026. Les cases **[À COMPLÉTER]** reprennent celles des pages publiques `/confidentialite`, `/mentions-legales` et `/suppression-compte` (fichier `frontend/src/pages/LegalPages.tsx`). Elles doivent toutes être remplies avant la publication sur le Play Store.
+
+## Responsable du traitement
+
+| | |
+|---|---|
+| Responsable | Yaka Farm, [À COMPLÉTER : adresse postale] |
+| Contact | [À COMPLÉTER : e-mail, ex. contact@yakafarm.fr] |
+| Sous-traitant | Hébergeur du serveur : [À COMPLÉTER : nom, pays UE] |
+
+## Traitement 1 · Gestion du projet Yaka Farm
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Suivre le financement, les achats, les ventes, les stocks et les caisses du projet, et rendre des comptes aux membres |
+| Base légale | Intérêt légitime des membres et exécution des engagements pris entre eux |
+| Personnes concernées | Environ 20 membres du projet (France et Afrique), comptable, administrateurs |
+| Données | E-mail, nom affiché, profil et droits, empreinte du mot de passe ; opérations (montants, notes, auteur, payeur, valideur), stocks, caisses ; journal d'audit |
+| Destinataires | Membres du projet selon leurs droits ; hébergeur (sous-traitant technique) |
+| Transferts hors UE | Hébergement dans l'UE ; consultation par des membres depuis l'Afrique, selon leurs droits |
+| Durée | Compte : durée de participation, puis désactivation et anonymisation. Opérations et audit : [À COMPLÉTER : ex. 10 ans]. Sauvegardes : 14 jours |
+| Sécurité | HTTPS, mots de passe hachés, droits contrôlés à chaque requête, verrouillage après 5 échecs, limitation par IP, base non exposée, sauvegardes quotidiennes (voir `SECURITE.md`) |
+
+## Traitement 2 · Sécurité des accès
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Bloquer les tentatives d'intrusion et garder la trace des connexions |
+| Base légale | Intérêt légitime (sécurité) |
+| Données | Adresse IP des tentatives de connexion et d'activation ; sessions (cookie, appareil personnel ou partagé) ; journaux techniques du serveur (IP, page demandée) |
+| Durée | IP des tentatives : 24 h (effacement automatique). Sessions : 12 h. Journaux du serveur : taille limitée à 2 × 5 Mo par service, puis écrasés |
+
+## Données sur les appareils
+
+Sur un appareil personnel, une copie des données utiles est gardée dans le navigateur (IndexedDB) pour le travail hors ligne. Elle n'est plus consultable après 7 jours sans connexion et elle est effacée à la déconnexion. Sur un appareil partagé, rien n'est conservé. Aucun traceur, aucune publicité, aucune ressource externe.
+
+## Demandes des personnes (accès, rectification, effacement…)
+
+1. La demande arrive à l'adresse de contact. Réponse sous un mois au plus.
+2. **Suppression de compte :**
+   - Désactiver le membre tout de suite : écran Membres. Ses sessions sont coupées.
+   - Puis anonymiser ses données : e-mail et mot de passe supprimés, nom remplacé par « Ancien membre ».
+   - **À faire :** il n'existe pas encore de commande d'anonymisation dans `app.cli`. Elle doit être codée avant la publication.
+3. Noter la demande et sa date de traitement ci-dessous.
+
+| Date | Demande | Traitée le | Par |
+|---|---|---|---|
+| | | | |
