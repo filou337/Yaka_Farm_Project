@@ -16,5 +16,8 @@ class Settings(BaseSettings):
     ip_window_minutes: int = 15  # …sur cette fenêtre glissante
     offline_days: int = 7  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
 
+    # Justificatifs : dossier privé hors du site web (volume Docker en production), jamais servi directement.
+    attachments_dir: str = "./data/attachments"
+
 
 settings = Settings()

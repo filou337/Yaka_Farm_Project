@@ -15,7 +15,7 @@ COPY alembic ./alembic
 COPY app ./app
 COPY scripts ./scripts
 
-RUN useradd --system --uid 10001 yaka && chown -R yaka /app
+RUN useradd --system --uid 10001 yaka && mkdir -p /data/attachments && chown -R yaka /app /data
 USER yaka
 
 EXPOSE 8000

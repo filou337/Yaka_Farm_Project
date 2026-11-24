@@ -135,3 +135,5 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
   d'export et inscrits au journal d'audit ; anonymisation d'un compte sur demande (RGPD)
 - Écran « Droits » : l'administrateur principal règle, pour chaque personne, chaque module et action
   (aucun, les siennes, tout le projet, interdit), avec effet immédiat et trace dans le journal d'audit
+- Justificatifs (photo du reçu ou PDF) sur chaque opération : photo réduite sur le téléphone avant l'envoi,
+  métadonnées (dont la position GPS) supprimées, fichiers privés servis seulement après contrôle des droits, sauvegardés chaque jour

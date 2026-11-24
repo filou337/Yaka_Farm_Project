@@ -126,6 +126,8 @@ export interface OperationInput {
   lines: LineInput[]
 }
 
+export interface Attachment { id: string; filename: string; content_type: string; size: number; created_at: string }
+
 export interface Operation extends Omit<OperationInput, 'lines' | 'paid_on'> {
   id: string
   status: OperationStatus
@@ -140,6 +142,7 @@ export interface Operation extends Omit<OperationInput, 'lines' | 'paid_on'> {
   rejection_reason: string | null
   created_at: string
   lines: Line[]
+  attachments?: Attachment[] // absent pour une opération lue sur l'appareil hors ligne
 }
 
 // Droits délégués
@@ -339,6 +342,13 @@ export const api = {
   validateOperation: (id: string, version: number) => request<Operation>('POST', `/operations/${id}/validate`, { version }),
   rejectOperation: (id: string, version: number, reason: string) =>
     request<Operation>('POST', `/operations/${id}/reject`, { version, reason }),
+
+  uploadAttachment: (opId: string, file: Blob, name: string) => {
+    const form = new FormData()
+    form.append('file', file, name)
+    return send<Attachment>('POST', `/operations/${opId}/attachments`, form, false, LONG)
+  },
+  deleteAttachment: (id: string) => request<void>('DELETE', `/attachments/${id}`),
 
   dashboard: (f: { currency: Currency; from?: string; to?: string; activity_id?: string }) => {
     const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()

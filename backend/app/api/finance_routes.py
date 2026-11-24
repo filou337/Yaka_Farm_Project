@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -13,10 +13,10 @@ from app.api import finance_schemas as s
 from app.api.deps import Context, current_context, require
 from app.db import get_db
 from app.models import (
-    Action, Activity, Membership, Module, Operation, OperationStatus, OperationType, Participant, Product,
+    Action, Activity, Attachment, Membership, Module, Operation, OperationStatus, OperationType, Participant, Product,
     Profile, Project, Scope, TreasuryAccount,
 )
-from app.services import audit, money, operations
+from app.services import attachments, audit, money, operations
 from app.services.permissions import can
 
 router = APIRouter(prefix="/api")
@@ -175,7 +175,7 @@ def list_operations(
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
 ) -> list[s.OperationOut]:
     m = ctx.membership
-    q = select(Operation).where(Operation.project_id == m.project_id).options(selectinload(Operation.lines))
+    q = select(Operation).where(Operation.project_id == m.project_id).options(selectinload(Operation.lines), selectinload(Operation.attachments))
     if not can(m, Module.OPERATIONS, Action.READ, Scope.PROJECT):
         q = q.where(Operation.author_id == m.user_id)
     if type:
@@ -225,10 +225,13 @@ def update_operation(op_id: uuid.UUID, body: s.OperationUpdateIn, ctx: Context =
 def delete_operation(op_id: uuid.UUID, version: int, ctx: Context = Depends(require(Module.OPERATIONS, Action.WRITE, Scope.SELF)), db: Session = Depends(get_db)) -> None:
     _load_for(db, ctx, op_id, Action.WRITE)
     try:
+        op = operations.get(db, op_id, ctx.membership.project_id, lock=True)
+        keys = attachments.purge_for_operation(db, op.id) if op.status in (OperationStatus.DRAFT, OperationStatus.REJECTED) else []
         operations.delete_draft(db, ctx.membership, op_id, version)
     except operations.OperationError as e:
         _err(db, e)
     db.commit()
+    attachments.unlink(keys)
 
 
 @router.post("/operations/{op_id}/submit")
@@ -260,3 +263,63 @@ def reject_operation(op_id: uuid.UUID, body: s.RejectIn, ctx: Context = Depends(
         _err(db, e)
     db.commit()
     return s.OperationOut.model_validate(op)
+
+
+# ---------------------------------------------------------------- Justificatifs
+
+@router.post("/operations/{op_id}/attachments", status_code=201)
+async def add_attachment(
+    op_id: uuid.UUID, file: Annotated[UploadFile, File()],
+    ctx: Context = Depends(require(Module.OPERATIONS, Action.WRITE, Scope.SELF)), db: Session = Depends(get_db),
+) -> s.AttachmentOut:
+    _load_for(db, ctx, op_id, Action.WRITE)
+    raw = await file.read(attachments.MAX_BYTES + 1)
+    op = operations.get(db, op_id, ctx.membership.project_id, lock=True)
+    try:
+        att = attachments.add(db, ctx.membership, op, raw, file.filename)
+    except operations.OperationError as e:
+        _err(db, e)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        attachments.unlink([att.storage_key])
+        raise
+    return s.AttachmentOut.model_validate(att)
+
+
+def _attachment_for(db: Session, ctx: Context, att_id: uuid.UUID, action: Action) -> tuple[Attachment, Operation]:
+    att = db.get(Attachment, att_id)
+    if att is None or att.project_id != ctx.membership.project_id:
+        raise HTTPException(404, {"code": "not_found", "message": "Justificatif introuvable."})
+    op = operations.get(db, att.operation_id, ctx.membership.project_id)
+    if not _can_touch(ctx.membership, op, action):
+        raise HTTPException(404, {"code": "not_found", "message": "Justificatif introuvable."})
+    return att, op
+
+
+@router.get("/attachments/{att_id}")
+def get_attachment(att_id: uuid.UUID, ctx: Context = Depends(require(Module.OPERATIONS, Action.READ, Scope.SELF)), db: Session = Depends(get_db)) -> Response:
+    att, _ = _attachment_for(db, ctx, att_id, Action.READ)
+    try:
+        data = attachments.path_for(att.storage_key).read_bytes()
+    except OSError:
+        raise HTTPException(410, {"code": "file_missing", "message": "Le fichier de ce justificatif est introuvable sur le serveur."})
+    disposition = "inline" if att.content_type.startswith("image/") else "attachment"
+    return Response(data, media_type=att.content_type, headers={
+        "Content-Disposition": f'{disposition}; filename="{att.filename}"',
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+    })
+
+
+@router.delete("/attachments/{att_id}", status_code=204)
+def delete_attachment(att_id: uuid.UUID, ctx: Context = Depends(require(Module.OPERATIONS, Action.WRITE, Scope.SELF)), db: Session = Depends(get_db)) -> None:
+    att, op = _attachment_for(db, ctx, att_id, Action.WRITE)
+    try:
+        key = attachments.remove(db, ctx.membership, att, op)
+    except operations.OperationError as e:
+        _err(db, e)
+    db.commit()
+    attachments.unlink([key])

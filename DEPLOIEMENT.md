@@ -88,7 +88,7 @@ Les téléphones reçoivent la nouvelle version de l'interface automatiquement a
 
 ## 4. Sauvegardes
 
-- Le service `backup` fait un `pg_dump` **au démarrage puis toutes les 24 h** dans `./backups`, et garde 14 jours.
+- Le service `backup` fait un `pg_dump` de la base et une archive des justificatifs (photos, PDF) **au démarrage puis toutes les 24 h** dans `./backups`, et garde 14 jours.
 - **Une sauvegarde qui reste sur le même serveur ne protège pas d'une panne du serveur.** Copier chaque nuit `./backups` vers un stockage externe, par exemple avec `rclone` et une tâche `cron` :
 
   ```sh
@@ -98,7 +98,7 @@ Les téléphones reçoivent la nouvelle version de l'interface automatiquement a
 - **Tester une restauration** une fois par mois (sur un serveur de test de préférence) :
 
 ```sh
-sh deploy/restore.sh backups/yaka_2026-12-01_0300.dump     # demande de taper OUI
+sh deploy/restore.sh backups/yaka_2026-12-01_0300.dump backups/justificatifs_2026-12-01_0300.tar.gz   # demande de taper OUI
 ```
 
 - Le volume `caddy_data` contient les certificats ; le fichier `.env.prod` contient le mot de passe de la base. Gardez-en une copie hors ligne.

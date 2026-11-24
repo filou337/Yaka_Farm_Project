@@ -144,7 +144,9 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
 
 
 def get(db: Session, op_id: uuid.UUID, project_id: uuid.UUID, *, lock: bool = False) -> Operation:
-    q = select(Operation).where(Operation.id == op_id, Operation.project_id == project_id).options(selectinload(Operation.lines))
+    q = select(Operation).where(Operation.id == op_id, Operation.project_id == project_id).options(
+        selectinload(Operation.lines), selectinload(Operation.attachments)
+    )
     if lock:
         q = q.with_for_update()
     op = db.scalar(q)

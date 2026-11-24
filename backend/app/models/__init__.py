@@ -243,6 +243,7 @@ class Operation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
+    attachments: Mapped[list["Attachment"]] = relationship(order_by="Attachment.created_at", viewonly=True)
     lines: Mapped[list["OperationLine"]] = relationship(
         back_populates="operation", cascade="all, delete-orphan", order_by="OperationLine.position"
     )
@@ -264,6 +265,23 @@ class OperationLine(Base):
     amount: Mapped[Decimal] = mapped_column(AMOUNT)  # recalculé par le serveur
 
     operation: Mapped[Operation] = relationship(back_populates="lines")
+
+
+class Attachment(Base):
+    """Justificatif d'une opération (photo de reçu, PDF). Fichier privé, nommé par un identifiant aléatoire."""
+
+    __tablename__ = "attachments"
+    __table_args__ = (CheckConstraint("size > 0", name="ck_attachment_size"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    operation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("operations.id"), index=True)
+    storage_key: Mapped[str] = mapped_column(String(64), unique=True)  # nom du fichier sur le disque
+    filename: Mapped[str] = mapped_column(String(200))  # nom d'origine, pour l'affichage seulement
+    content_type: Mapped[str] = mapped_column(String(50))  # déterminé par le serveur, pas par le navigateur
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class TransferStatus(str, enum.Enum):

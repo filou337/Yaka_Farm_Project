@@ -4,6 +4,7 @@ import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation } from 
 import { db } from '../offline/db'
 import { useOnline } from '../offline/hooks'
 import { useAuth } from '../authContext'
+import { Attachments } from '../components/Attachments'
 import { StatusBadge } from '../components/StatusBadge'
 import { convertHint, formatDate, formatMoney, formatQty } from '../format'
 import { useReferentials } from '../useReferentials'
@@ -153,6 +154,15 @@ export function OperationDetailPage() {
           </tbody>
         </table>
       </div>
+
+      <Attachments
+        operationId={op.id}
+        items={op.attachments}
+        canAdd={canWrite || canValidate}
+        canDelete={canWrite && editable}
+        online={online}
+        onChange={() => api.operation(id).then(setOp).catch(() => {})}
+      />
 
       {rejecting && (
         <form

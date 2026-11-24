@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
     CashEntry, Currency, Direction, Membership, Operation, OperationStatus, OperationType, Participant, Project,
@@ -295,7 +295,7 @@ def member_accounts(db: Session, project_id: uuid.UUID, only: uuid.UUID | None =
 
 def member_operations(db: Session, project_id: uuid.UUID, participant_id: uuid.UUID) -> list[Operation]:
     return list(db.scalars(
-        select(Operation).where(
+        select(Operation).options(selectinload(Operation.lines), selectinload(Operation.attachments)).where(
             Operation.project_id == project_id,
             or_(Operation.funder_id == participant_id, Operation.executor_id == participant_id),
             Operation.status.in_([OperationStatus.VALIDATED, *PENDING]),

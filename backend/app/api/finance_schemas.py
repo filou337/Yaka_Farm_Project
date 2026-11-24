@@ -125,6 +125,16 @@ class LineOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AttachmentOut(BaseModel):
+    id: uuid.UUID
+    filename: str
+    content_type: str
+    size: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class OperationOut(BaseModel):
     id: uuid.UUID
     type: OperationType
@@ -149,5 +159,6 @@ class OperationOut(BaseModel):
     rejection_reason: str | None
     created_at: datetime
     lines: list[LineOut]
+    attachments: list[AttachmentOut] = []
 
     model_config = {"from_attributes": True}
