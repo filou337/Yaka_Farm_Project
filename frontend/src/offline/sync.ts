@@ -7,7 +7,7 @@
 // 5. Une commande refusée (droits, règle métier) est gardée avec le motif, pour correction.
 
 import { api, ApiError, type MovementInput, type Operation, type OperationInput } from '../api'
-import { db, setKV, type OutboxEntry } from './db'
+import { db, setKV, type AttachmentUpload, type OutboxEntry } from './db'
 
 export interface SyncState {
   pending: number
@@ -76,8 +76,25 @@ export async function queueMovement(input: MovementInput & { id: string }): Prom
   void syncNow()
 }
 
+/** Justificatif à envoyer après son opération (qui peut elle-même attendre dans la file). */
+export async function queueAttachment(operationId: string, blob: Blob, name: string): Promise<void> {
+  await db.outbox.put({
+    id: crypto.randomUUID(), kind: 'upload_attachment', payload: { operation_id: operationId, name, blob } satisfies AttachmentUpload,
+    submit: false, status: 'pending', error: null, attempts: 0, createdAt: now(), updatedAt: now(),
+  })
+  await refreshCounts()
+  void syncNow()
+}
+
+/** Supprime une saisie locale ; une opération emporte ses justificatifs en attente. */
 export async function discard(id: string): Promise<void> {
-  await db.outbox.delete(id)
+  await db.transaction('rw', db.outbox, async () => {
+    const entry = await db.outbox.get(id)
+    await db.outbox.delete(id)
+    if (entry?.kind === 'create_operation') {
+      await db.outbox.filter((e) => e.kind === 'upload_attachment' && (e.payload as AttachmentUpload).operation_id === id).delete()
+    }
+  })
   await refreshCounts()
 }
 
@@ -110,20 +127,33 @@ async function sendOperation(entry: OutboxEntry): Promise<Operation> {
 }
 
 let running: Promise<void> | null = null
+let again = false
 
 export function syncNow(): Promise<void> {
-  if (running) return running
+  if (running) {
+    again = true // une saisie arrivée pendant l'envoi part juste après
+    return running
+  }
   running = doSync().finally(() => {
     running = null
+    if (again) {
+      again = false
+      void syncNow()
+    }
   })
   return running
 }
+
+// À date égale, une opération part avant ses justificatifs.
+const RANK: Record<OutboxEntry['kind'], number> = { create_operation: 0, create_movement: 1, upload_attachment: 2 }
 
 async function doSync(): Promise<void> {
   if (!navigator.onLine) return
   let entries: OutboxEntry[]
   try {
-    entries = await db.outbox.where('status').equals('pending').sortBy('createdAt')
+    entries = (await db.outbox.where('status').equals('pending').toArray()).sort(
+      (a, b) => a.createdAt.localeCompare(b.createdAt) || RANK[a.kind] - RANK[b.kind],
+    )
   } catch {
     return
   }
@@ -143,6 +173,12 @@ async function doSync(): Promise<void> {
             await db.operations.put(op)
             await db.outbox.delete(fresh.id)
           })
+        } else if (fresh.kind === 'upload_attachment') {
+          const att = fresh.payload as AttachmentUpload
+          // Opération pas encore acceptée par le serveur (en attente ou à corriger) : le justificatif attend.
+          if (await db.outbox.get(att.operation_id)) continue
+          await api.uploadAttachment(att.operation_id, att.blob, att.name, fresh.id)
+          await db.outbox.delete(fresh.id)
         } else {
           await api.createMovement({ ...(fresh.payload as MovementInput), id: fresh.id })
           await db.outbox.delete(fresh.id)

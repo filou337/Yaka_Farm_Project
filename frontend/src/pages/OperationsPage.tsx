@@ -5,7 +5,7 @@ import { useAuth } from '../authContext'
 import { ExportButtons } from '../components/ExportButtons'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatMoney } from '../format'
-import { db, getKV } from '../offline/db'
+import { db, getKV, type AttachmentUpload } from '../offline/db'
 import { useOutbox, useSyncState } from '../offline/hooks'
 import { useReferentials } from '../useReferentials'
 
@@ -22,7 +22,10 @@ export function OperationsPage() {
   const [ops, setOps] = useState<Operation[] | null>(null)
   const [error, setError] = useState('')
   const [cached, setCached] = useState(false)
-  const outbox = useOutbox().filter((e) => e.kind === 'create_operation')
+  const allOutbox = useOutbox()
+  const outbox = allOutbox.filter((e) => e.kind === 'create_operation')
+  const queuedFiles = (opId: string) =>
+    allOutbox.filter((e) => e.kind === 'upload_attachment' && (e.payload as AttachmentUpload).operation_id === opId).length
   const { lastSyncAt } = useSyncState()
 
   useEffect(() => {
@@ -181,7 +184,10 @@ export function OperationsPage() {
                       </span>
                     </td>
                     <td className="ellipsis hide-sm">{p.counterparty || p.lines[0]?.label || refs.products.find((x) => x.id === p.lines[0]?.product_id)?.name || ''}</td>
-                    <td className="num">{acc ? formatMoney(total, acc.currency) : '—'}</td>
+                    <td className="num">
+                      {acc ? formatMoney(total, acc.currency) : '—'}
+                      {queuedFiles(e.id) > 0 && <span className="muted small block">📎 {queuedFiles(e.id)}</span>}
+                    </td>
                     <td>
                       {e.status === 'failed' ? (
                         <span className="badge badge-error" title={e.error ?? ''}>À corriger</span>

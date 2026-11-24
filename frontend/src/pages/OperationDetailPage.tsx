@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, can, isNetworkError, TYPE_LABELS, type Operation } from '../api'
 import { db } from '../offline/db'
 import { useOnline } from '../offline/hooks'
@@ -21,6 +21,7 @@ export function OperationDetailPage() {
   const [reason, setReason] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const online = useOnline()
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
 
   useEffect(() => {
     api
@@ -84,6 +85,11 @@ export function OperationDetailPage() {
       {op.status === 'REJECTED' && op.rejection_reason && (
         <p className="alert alert-error" role="note">
           Refusée : {op.rejection_reason}. Corrigez puis soumettez à nouveau.
+        </p>
+      )}
+      {notice && (
+        <p className="alert alert-warn" role="status">
+          {notice}
         </p>
       )}
       {op.status === 'SUBMITTED' && !canValidate && <p className="alert alert-info">En attente de validation par un administrateur.</p>}
@@ -171,6 +177,7 @@ export function OperationDetailPage() {
         canAdd={canWrite || canValidate}
         canDelete={canWrite && editable}
         online={online}
+        queueable={me.personal_device}
         onChange={() => api.operation(id).then(setOp).catch(() => {})}
       />
 

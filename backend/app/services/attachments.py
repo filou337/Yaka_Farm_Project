@@ -87,7 +87,17 @@ def clean_filename(name: str | None, extension: str) -> str:
     return f"{base}.{extension}"
 
 
-def add(db: Session, actor: Membership, op: Operation, raw: bytes, filename: str | None) -> Attachment:
+def existing(db: Session, actor: Membership, op: Operation, att_id: uuid.UUID) -> Attachment | None:
+    """Renvoi d'un envoi déjà reçu (même identifiant fourni par l'appareil) : pas de doublon."""
+    att = db.get(Attachment, att_id)
+    if att is None:
+        return None
+    if att.operation_id != op.id or att.author_id != actor.user_id:
+        raise OperationError("id_conflict", "Identifiant de justificatif déjà utilisé.", 409)
+    return att
+
+
+def add(db: Session, actor: Membership, op: Operation, raw: bytes, filename: str | None, att_id: uuid.UUID | None = None) -> Attachment:
     count = db.scalar(select(func.count()).select_from(Attachment).where(Attachment.operation_id == op.id))
     if count >= MAX_PER_OPERATION:
         raise OperationError("too_many_files", f"{MAX_PER_OPERATION} justificatifs au maximum par opération.", 409)
@@ -98,7 +108,7 @@ def add(db: Session, actor: Membership, op: Operation, raw: bytes, filename: str
     tmp.write_bytes(prepared.data)
     os.replace(tmp, target)  # écriture atomique
     att = Attachment(
-        id=uuid.uuid4(), project_id=op.project_id, operation_id=op.id, storage_key=key,
+        id=att_id or uuid.uuid4(), project_id=op.project_id, operation_id=op.id, storage_key=key,
         filename=clean_filename(filename, prepared.extension), content_type=prepared.content_type,
         size=len(prepared.data), sha256=hashlib.sha256(prepared.data).hexdigest(), author_id=actor.user_id,
     )

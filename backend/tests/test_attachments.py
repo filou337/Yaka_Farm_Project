@@ -1,6 +1,7 @@
 """Justificatifs : contrôle du type, nettoyage des photos, droits, suppression, stockage privé."""
 
 import io
+import uuid
 
 import pytest
 from PIL import Image
@@ -123,3 +124,18 @@ def test_author_with_self_rights_only_sees_own(admin, setup):
     op = _op(accountant, setup)
     att = _upload(accountant, op["id"], photo()).json()
     assert admin.get(f"/api/attachments/{att['id']}").status_code == 200
+
+
+def test_resend_with_same_id_creates_no_duplicate(admin, setup):
+    # Hors ligne : l'appareil renvoie le même justificatif après une coupure ; un seul doit exister.
+    op = _op(admin, setup)
+    att_id = str(uuid.uuid4())
+    send = lambda: admin.post(f"/api/operations/{op['id']}/attachments", files={"file": ("recu.jpg", photo(), "image/jpeg")}, data={"id": att_id})
+    first, again = send(), send()
+    assert first.status_code == 201 and again.status_code == 200
+    assert first.json()["id"] == again.json()["id"] == att_id
+    assert len(admin.get(f"/api/operations/{op['id']}").json()["attachments"]) == 1
+    # Le même identifiant sur une autre opération est refusé.
+    other = _op(admin, setup)
+    r = admin.post(f"/api/operations/{other['id']}/attachments", files={"file": ("recu.jpg", photo(), "image/jpeg")}, data={"id": att_id})
+    assert r.status_code == 409

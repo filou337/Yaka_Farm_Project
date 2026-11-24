@@ -62,7 +62,8 @@ Socle
 Fonctions métier
 [x] Achats et dépenses au comptant (catégorie, activité) + justificatifs (photo ou PDF, 5 Mo max) : photo réduite sur le
      téléphone avant l'envoi, métadonnées GPS retirées par le serveur, stockage privé, inclus dans la sauvegarde quotidienne
-     (en ligne uniquement : pas encore de file d'envoi hors ligne pour les photos)
+     ; hors ligne : photos jointes dès la saisie ou sur la fiche, gardées sur le téléphone et envoyées après
+     leur opération, sans doublon (test frontend/e2e/offline-attachments.mjs)
 [x] Ventes au comptant (brouillon -> soumise -> validée/refusée, écriture de caisse à la validation)
 [ ] Investissements et apports personnels (selon décision §1)
 [x] Stocks : entrées, sorties, pertes, inventaire, coût moyen (CUMP), lieux, seuils d'alerte
@@ -96,7 +97,7 @@ PWA et hors ligne
 [x] Polices Satoshi et Boska intégrées au site (affichées hors ligne, aucune ressource externe, CSP resserrée)
 
 Qualité et sécurité
-[x] Tests automatiques : 142 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
+[x] Tests automatiques : 143 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
 [x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
 [x] Revue de sécurité OWASP faite (SECURITE.md) : 5 problèmes corrigés, 0 vulnérabilité dans les dépendances livrées
 [ ] Double authentification pour Jordan et les valideurs (recommandé par l'architecture)

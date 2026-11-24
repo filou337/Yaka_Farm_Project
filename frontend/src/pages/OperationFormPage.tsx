@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError, isNetworkError, TYPE_LABELS, type Operation, type OperationInput, type OperationType } from '../api'
 import { useAuth } from '../authContext'
 import { db, type OutboxEntry } from '../offline/db'
-import { discard, queueOperation } from '../offline/sync'
+import { discard, queueAttachment, queueOperation } from '../offline/sync'
+import { Attachments } from '../components/Attachments'
+import { MAX_BYTES, shrink, sizeText } from '../attachmentFiles'
 import { convertHint, formatMoney, parseDecimal, today } from '../format'
 import { useReferentials } from '../useReferentials'
 
@@ -45,6 +47,9 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Justificatifs choisis pendant la saisie : envoyés avec l'opération (ou mis en file avec elle).
+  const [files, setFiles] = useState<{ key: string; blob: Blob; name: string }[]>([])
+  const [picking, setPicking] = useState(false)
   // Identifiant fixé dès l'ouverture du formulaire : un double envoi ne crée pas de doublon.
   const newId = useRef(crypto.randomUUID())
 
@@ -145,6 +150,22 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
     }
   }
 
+  async function pick(inputEl: HTMLInputElement) {
+    const chosen = Array.from(inputEl.files ?? [])
+    inputEl.value = ''
+    setPicking(true)
+    setError('')
+    for (const file of chosen) {
+      const { blob, name } = await shrink(file)
+      if (blob.size > MAX_BYTES) {
+        setError(`${file.name} : fichier trop lourd (5 Mo au maximum).`)
+        continue
+      }
+      setFiles((fs) => (fs.length >= 10 ? fs : [...fs, { key: crypto.randomUUID(), blob, name }]))
+    }
+    setPicking(false)
+  }
+
   async function save(e: FormEvent, andSubmit: boolean) {
     e.preventDefault()
     const input = buildInput()
@@ -154,7 +175,9 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
     try {
       // Appareil personnel : toute nouvelle saisie passe par la file d'envoi (marche avec ou sans réseau).
       if (!existing && me?.personal_device) {
-        await queueOperation({ ...input, id: localEntry?.id ?? newId.current }, andSubmit)
+        const opId = localEntry?.id ?? newId.current
+        await queueOperation({ ...input, id: opId }, andSubmit)
+        for (const f of files) await queueAttachment(opId, f.blob, f.name)
         navigate('/operations', { replace: true })
         return
       }
@@ -162,7 +185,16 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
         ? await api.updateOperation(existing.id, existing.version, input)
         : await api.createOperation({ ...input, id: newId.current })
       if (andSubmit) op = await api.submitOperation(op.id, op.version)
-      navigate(`/operations/${op.id}`, { replace: true })
+      // L'opération est enregistrée : un justificatif refusé se rajoute depuis sa fiche.
+      let notice = ''
+      for (const f of files) {
+        try {
+          await api.uploadAttachment(op.id, f.blob, f.name, f.key)
+        } catch (err) {
+          notice = `Opération enregistrée, mais justificatif « ${f.name} » non envoyé : ${err instanceof ApiError ? err.message : 'erreur'} Ajoutez-le ci-dessous.`
+        }
+      }
+      navigate(`/operations/${op.id}`, { replace: true, state: notice ? { notice } : undefined })
     } catch (err) {
       setError(
         isNetworkError(err)
@@ -387,6 +419,52 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
           <textarea maxLength={1000} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
+
+      {localEntry ? (
+        // Saisie pas encore envoyée : ses justificatifs attendent avec elle dans la file.
+        <Attachments operationId={localEntry.id} items={[]} canAdd canDelete online={false} forceQueue onChange={() => {}} />
+      ) : (
+        !existing && (
+          <section className="card attachments" aria-labelledby="att-new-title">
+            <div className="att-head">
+              <div>
+                <h2 id="att-new-title">Justificatifs</h2>
+                <p className="muted small">Photo du reçu ou facture en PDF, 5 Mo au maximum. Envoyés avec l’opération, même hors ligne.</p>
+              </div>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                multiple
+                className="sr-only"
+                id="att-new"
+                disabled={picking}
+                onChange={(e) => void pick(e.currentTarget)}
+              />
+              <label htmlFor="att-new" className={`btn btn-secondary ${picking ? 'is-disabled' : ''}`}>
+                📎 Ajouter une photo ou un PDF
+              </label>
+            </div>
+            {picking && <p className="muted small" role="status">Préparation de la photo…</p>}
+            {files.length > 0 && (
+              <ul className="pending-list att-pending">
+                {files.map((f) => (
+                  <li key={f.key}>
+                    <div className="pending-main">
+                      <span className="ellipsis">📎 {f.name}</span>
+                      <span className="row-actions">
+                        <span className="muted small">{sizeText(f.blob.size)}</span>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFiles((fs) => fs.filter((x) => x.key !== f.key))}>
+                          Retirer
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      )}
 
       {error && (
         <p className="alert alert-error" role="alert">

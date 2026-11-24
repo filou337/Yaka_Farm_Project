@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -272,14 +272,18 @@ def reject_operation(op_id: uuid.UUID, body: s.RejectIn, ctx: Context = Depends(
 
 @router.post("/operations/{op_id}/attachments", status_code=201)
 async def add_attachment(
-    op_id: uuid.UUID, file: Annotated[UploadFile, File()],
+    op_id: uuid.UUID, file: Annotated[UploadFile, File()], response: Response,
+    id: Annotated[uuid.UUID | None, Form()] = None,  # fourni par l'appareil : un renvoi ne crée pas de doublon
     ctx: Context = Depends(require(Module.OPERATIONS, Action.WRITE, Scope.SELF)), db: Session = Depends(get_db),
 ) -> s.AttachmentOut:
     _load_for(db, ctx, op_id, Action.WRITE)
     raw = await file.read(attachments.MAX_BYTES + 1)
     op = operations.get(db, op_id, ctx.membership.project_id, lock=True)
     try:
-        att = attachments.add(db, ctx.membership, op, raw, file.filename)
+        if id is not None and (found := attachments.existing(db, ctx.membership, op, id)) is not None:
+            response.status_code = 200
+            return s.AttachmentOut.model_validate(found)
+        att = attachments.add(db, ctx.membership, op, raw, file.filename, id)
     except operations.OperationError as e:
         _err(db, e)
     try:

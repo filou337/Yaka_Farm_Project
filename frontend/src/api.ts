@@ -389,9 +389,10 @@ export const api = {
   rejectOperation: (id: string, version: number, reason: string) =>
     request<Operation>('POST', `/operations/${id}/reject`, { version, reason }),
 
-  uploadAttachment: (opId: string, file: Blob, name: string) => {
+  uploadAttachment: (opId: string, file: Blob, name: string, id?: string) => {
     const form = new FormData()
     form.append('file', file, name)
+    if (id) form.append('id', id) // identifiant de l'appareil : un renvoi ne crée pas de doublon
     return send<Attachment>('POST', `/operations/${opId}/attachments`, form, false, LONG)
   },
   deleteAttachment: (id: string) => request<void>('DELETE', `/attachments/${id}`),

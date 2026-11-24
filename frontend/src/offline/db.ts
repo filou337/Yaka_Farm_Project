@@ -10,13 +10,20 @@
 import Dexie, { type Table } from 'dexie'
 import type { Me, MovementInput, Operation, OperationInput } from '../api'
 
-export type OutboxKind = 'create_operation' | 'create_movement'
+export type OutboxKind = 'create_operation' | 'create_movement' | 'upload_attachment'
+
+/** Justificatif en attente : le fichier (déjà réduit) est gardé tel quel dans IndexedDB. */
+export interface AttachmentUpload {
+  operation_id: string
+  name: string
+  blob: Blob
+}
 export type OutboxStatus = 'pending' | 'failed'
 
 export interface OutboxEntry {
   id: string // identifiant de l'entité créée (opération ou mouvement), fourni au serveur
   kind: OutboxKind
-  payload: OperationInput | MovementInput
+  payload: OperationInput | MovementInput | AttachmentUpload
   submit: boolean // opération : soumettre pour validation après création
   status: OutboxStatus
   error: string | null
