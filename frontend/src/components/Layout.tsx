@@ -42,6 +42,8 @@ export function Layout() {
     { to: '/', label: 'Tableau de bord', short: 'Accueil', icon: '▦', show: true },
     { to: '/operations', label: 'Opérations', icon: '⇅', show: can(me, 'OPERATIONS:READ:SELF') },
     { to: '/stocks', label: 'Stocks', icon: '▤', show: can(me, 'STOCKS:READ:PROJECT') },
+    // Pas dans la barre du bas sur téléphone (déjà 6 entrées) : accès depuis le tableau de bord.
+    { to: '/campagnes', label: 'Campagnes', icon: '❦', show: can(me, 'REPORTS:READ:PROJECT'), desktopOnly: true },
     {
       to: '/finances',
       label: can(me, 'FINANCE:READ:PROJECT') ? 'Finances' : 'Mon compte',
@@ -166,7 +168,7 @@ export function Layout() {
       </div>
 
       <nav className="bottomnav" aria-label="Navigation principale">
-        {links.map((l) => (
+        {links.filter((l) => !('desktopOnly' in l)).map((l) => (
           <NavLink key={l.to} to={l.to} end={l.to === '/'} className="bottomlink">
             <span aria-hidden="true">{l.icon}</span>
             {'short' in l ? l.short : l.label}

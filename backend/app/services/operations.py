@@ -15,7 +15,7 @@ from app.models import (
     Activity, CashEntry, Currency, Direction, Location, Membership, MovementKind, Operation, OperationLine,
     OperationStatus, OperationType, Participant, Product, Project, TreasuryAccount,
 )
-from app.services import audit, money, stocks
+from app.services import audit, campaigns, money, stocks
 
 
 class OperationError(Exception):
@@ -42,6 +42,7 @@ class OperationInput:
     lines: list[LineInput]
     paid_on: date | None = None
     activity_id: uuid.UUID | None = None
+    campaign_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
     category: str | None = None
     counterparty: str | None = None
@@ -68,6 +69,7 @@ def _snapshot(op: Operation) -> dict:
         "type": op.type.value, "status": op.status.value, "op_date": op.op_date.isoformat(),
         "currency": op.currency.value, "total": str(op.total), "account_id": str(op.account_id),
         "location_id": str(op.location_id) if op.location_id else None,
+        "campaign_id": str(op.campaign_id) if op.campaign_id else None,
         "lines": [{"label": l.label, "quantity": str(l.quantity), "unit_price": str(l.unit_price)} for l in op.lines],
     }
 
@@ -77,7 +79,11 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
     account = _in_project(db, TreasuryAccount, data.account_id, project_id, "Compte de trésorerie")
     if not account.active:
         raise OperationError("inactive_account", "Ce compte de trésorerie est archivé.")
-    activity = _in_project(db, Activity, data.activity_id, project_id, "Activité")
+    try:
+        activity_id = campaigns.resolve(db, project_id, data.campaign_id, data.activity_id)
+    except campaigns.CampaignError as e:
+        raise OperationError(e.code, e.message, e.status) from e
+    activity = _in_project(db, Activity, activity_id, project_id, "Activité")
     if activity is not None and not activity.active:
         raise OperationError("inactive_activity", "Cette activité est archivée.")
     location = _in_project(db, Location, data.location_id, project_id, "Lieu de stockage")
@@ -106,7 +112,8 @@ def _apply(db: Session, op: Operation, data: OperationInput, project_id: uuid.UU
     op.paid_on = data.paid_on or data.op_date
     op.account_id = account.id
     op.currency = currency
-    op.activity_id = data.activity_id
+    op.activity_id = activity_id
+    op.campaign_id = data.campaign_id
     op.location_id = data.location_id
     op.category = (data.category or "").strip() or None
     op.counterparty = (data.counterparty or "").strip() or None
@@ -201,11 +208,20 @@ def delete_draft(db: Session, actor: Membership, op_id: uuid.UUID, base_version:
     db.delete(op)
 
 
+def _check_campaign_open(db: Session, op: Operation) -> None:
+    """Verrouille la campagne (partagé) : une clôture simultanée attend la fin de la transaction."""
+    try:
+        campaigns.resolve(db, op.project_id, op.campaign_id, op.activity_id, shared=True)
+    except campaigns.CampaignError as e:
+        raise OperationError(e.code, e.message, e.status) from e
+
+
 def submit(db: Session, actor: Membership, op_id: uuid.UUID, base_version: int) -> Operation:
     op = get(db, op_id, actor.project_id, lock=True)
     _check_version(op, base_version)
     if op.status != OperationStatus.DRAFT:
         raise OperationError("bad_status", "Seul un brouillon peut être soumis.", 409)
+    _check_campaign_open(db, op)
     op.status = OperationStatus.SUBMITTED
     op.submitted_at = _now()
     op.version += 1
@@ -222,6 +238,8 @@ def validate(db: Session, actor: Membership, op_id: uuid.UUID, base_version: int
     # Contrôle de cohérence : le total enregistré doit correspondre aux lignes.
     if sum((l.amount for l in op.lines), Decimal(0)) != op.total:
         raise OperationError("inconsistent_total", "Total incohérent avec les lignes.", 409)
+    # Ordre des verrous : opération, campagne, soldes de stock, puis compte de trésorerie.
+    _check_campaign_open(db, op)
     # Effets sur les stocks : sorties pour une vente, entrées pour un achat de produit stocké.
     if op.location_id is not None:
         kind = MovementKind.SALE if op.type == OperationType.SALE else MovementKind.PURCHASE
@@ -238,7 +256,6 @@ def validate(db: Session, actor: Membership, op_id: uuid.UUID, base_version: int
             stocks.apply_moves(db, op.project_id, actor.user_id, reqs)
         except stocks.StockError as e:
             raise OperationError(e.code, e.message, e.status) from e
-    # Ordre des verrous : opération, soldes de stock, puis compte de trésorerie.
     account = db.get(TreasuryAccount, op.account_id, with_for_update=True)
     if account.currency != op.currency:
         raise OperationError("currency_mismatch", "La devise du compte ne correspond plus à celle de l'opération.", 409)

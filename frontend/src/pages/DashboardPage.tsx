@@ -226,7 +226,12 @@ function ProjectDashboard() {
           <div className="grid-2 grid-wide">
             {data.by_activity.length > 0 && (
               <section className="card table-wrap">
-                <h2 className="table-title">Par activité</h2>
+                <h2 className="table-title">
+                  Par activité{' '}
+                  <Link to="/campagnes" className="small">
+                    Résultats par campagne →
+                  </Link>
+                </h2>
                 <table>
                   <thead>
                     <tr>

@@ -140,7 +140,7 @@ def create_account(body: s.AccountIn, ctx: Context = Depends(require(Module.FINA
 
 def _to_input(body: s.OperationIn) -> operations.OperationInput:
     return operations.OperationInput(
-        type=body.type, op_date=body.op_date, paid_on=body.paid_on, account_id=body.account_id, activity_id=body.activity_id, location_id=body.location_id,
+        type=body.type, op_date=body.op_date, paid_on=body.paid_on, account_id=body.account_id, activity_id=body.activity_id, campaign_id=body.campaign_id, location_id=body.location_id,
         category=body.category, counterparty=body.counterparty, note=body.note, executor_id=body.executor_id, funder_id=body.funder_id,
         lines=[operations.LineInput(label=l.label, quantity=l.quantity, unit_price=l.unit_price, product_id=l.product_id) for l in body.lines],
     )
@@ -170,6 +170,7 @@ def list_operations(
     type: OperationType | None = None,
     status: OperationStatus | None = None,
     activity_id: uuid.UUID | None = None,
+    campaign_id: uuid.UUID | None = None,
     date_from: Annotated[date | None, Query(alias="from")] = None,
     date_to: Annotated[date | None, Query(alias="to")] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
@@ -184,6 +185,8 @@ def list_operations(
         q = q.where(Operation.status == status)
     if activity_id:
         q = q.where(Operation.activity_id == activity_id)
+    if campaign_id:
+        q = q.where(Operation.campaign_id == campaign_id)
     if date_from:
         q = q.where(Operation.op_date >= date_from)
     if date_to:

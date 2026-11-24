@@ -18,6 +18,7 @@ export function OperationsPage() {
   const type = (params.get('type') ?? '') as OperationType | ''
   const status = (params.get('status') ?? '') as OperationStatus | ''
   const activity = params.get('activity_id') ?? ''
+  const campaign = params.get('campaign_id') ?? ''
   const [ops, setOps] = useState<Operation[] | null>(null)
   const [error, setError] = useState('')
   const [cached, setCached] = useState(false)
@@ -25,7 +26,12 @@ export function OperationsPage() {
   const { lastSyncAt } = useSyncState()
 
   useEffect(() => {
-    const filters = { type: type || undefined, status: status || undefined, activity_id: activity || undefined }
+    const filters = {
+      type: type || undefined,
+      status: status || undefined,
+      activity_id: activity || undefined,
+      campaign_id: campaign || undefined,
+    }
     api
       .operations(filters)
       .then(async (r) => {
@@ -33,7 +39,7 @@ export function OperationsPage() {
         setCached(false)
         setError('')
         // Copie locale (appareil personnel) pour consulter hors ligne.
-        if (!type && !status && !activity && (await getKV('identity'))) {
+        if (!type && !status && !activity && !campaign && (await getKV('identity'))) {
           await db.transaction('rw', db.operations, async () => {
             await db.operations.clear()
             await db.operations.bulkPut(r)
@@ -46,7 +52,13 @@ export function OperationsPage() {
           if (local.length || (await getKV('identity'))) {
             setOps(
               local
-                .filter((o) => (!filters.type || o.type === filters.type) && (!filters.status || o.status === filters.status) && (!filters.activity_id || o.activity_id === filters.activity_id))
+                .filter(
+                  (o) =>
+                    (!filters.type || o.type === filters.type) &&
+                    (!filters.status || o.status === filters.status) &&
+                    (!filters.activity_id || o.activity_id === filters.activity_id) &&
+                    (!filters.campaign_id || o.campaign_id === filters.campaign_id),
+                )
                 .sort((a, b) => b.op_date.localeCompare(a.op_date)),
             )
             setCached(true)
@@ -56,7 +68,7 @@ export function OperationsPage() {
         }
         setError(e instanceof ApiError ? e.message : 'Erreur de chargement.')
       })
-  }, [type, status, activity, lastSyncAt]) // rechargée après chaque synchronisation
+  }, [type, status, activity, campaign, lastSyncAt]) // rechargée après chaque synchronisation
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -77,7 +89,7 @@ export function OperationsPage() {
           <p className="muted">Opérations au comptant. Une opération validée ne se modifie plus.</p>
         </div>
         <div className="actions">
-          {me && canExport(me, 'OPERATIONS') && <ExportButtons path="operations" params={{ type, status, activity_id: activity }} />}
+          {me && canExport(me, 'OPERATIONS') && <ExportButtons path="operations" params={{ type, status, activity_id: activity, campaign_id: campaign }} />}
           {canWrite && (
             <>
               <Link to="/operations/nouvelle?type=SALE" className="btn btn-primary">
@@ -121,6 +133,21 @@ export function OperationsPage() {
             ))}
           </select>
         </label>
+        {refs.campaigns.length > 0 && (
+          <label className="field">
+            Campagne
+            <select value={campaign} onChange={(e) => setFilter('campaign_id', e.target.value)}>
+              <option value="">Toutes</option>
+              {refs.campaigns
+                .filter((c) => !activity || c.activity_id === activity)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {activity ? c.name : `${refs.activities.find((a) => a.id === c.activity_id)?.name ?? '?'} — ${c.name}`}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {(error || refs.error) && (

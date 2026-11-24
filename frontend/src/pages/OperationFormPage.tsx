@@ -35,6 +35,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
   const [paidOn, setPaidOn] = useState('')
   const [accountId, setAccountId] = useState('')
   const [activityId, setActivityId] = useState('')
+  const [campaignId, setCampaignId] = useState('')
   const [locationId, setLocationId] = useState('')
   const [category, setCategory] = useState('')
   const [counterparty, setCounterparty] = useState('')
@@ -54,6 +55,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
         setPaidOn(op.paid_on && op.paid_on !== op.op_date ? op.paid_on : '')
         setAccountId(op.account_id)
         setActivityId(op.activity_id ?? '')
+        setCampaignId(op.campaign_id ?? '')
         setLocationId(op.location_id ?? '')
         setCategory(op.category ?? '')
         setCounterparty(op.counterparty ?? '')
@@ -89,6 +91,11 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
   const accounts = refs.accounts.filter((a) => a.active || a.id === accountId)
   // Une seule caisse disponible : elle est choisie d'office.
   const selectedAccountId = accountId || (accounts.length === 1 ? accounts[0].id : '')
+
+  // Campagnes ouvertes (de l'activité choisie, le cas échéant) ; la campagne déjà choisie reste visible.
+  const campaigns = refs.campaigns.filter(
+    (c) => c.id === campaignId || (c.status === 'OPEN' && (!activityId || c.activity_id === activityId)),
+  )
 
   const account = refs.accounts.find((a) => a.id === selectedAccountId)
   const currency = account?.currency ?? 'EUR'
@@ -127,6 +134,7 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
       paid_on: paidOn || null,
       account_id: selectedAccountId,
       activity_id: activityId || null,
+      campaign_id: campaignId || null,
       location_id: locationId || null,
       category: type === 'PURCHASE' ? category || null : null,
       counterparty: counterparty.trim() || null,
@@ -225,7 +233,14 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
         </label>
         <label className="field">
           Activité
-          <select value={activityId} onChange={(e) => setActivityId(e.target.value)}>
+          <select
+            value={activityId}
+            onChange={(e) => {
+              setActivityId(e.target.value)
+              // Une campagne appartient à une seule activité.
+              if (refs.campaigns.find((c) => c.id === campaignId)?.activity_id !== e.target.value) setCampaignId('')
+            }}
+          >
             <option value="">Non affectée</option>
             {refs.activities.filter((a) => a.active || a.id === activityId).map((a) => (
               <option key={a.id} value={a.id}>
@@ -234,6 +249,27 @@ export function OperationFormPage({ local = false }: { local?: boolean }) {
             ))}
           </select>
         </label>
+        {campaigns.length > 0 && (
+          <label className="field">
+            Campagne
+            <select
+              value={campaignId}
+              onChange={(e) => {
+                setCampaignId(e.target.value)
+                const c = refs.campaigns.find((x) => x.id === e.target.value)
+                if (c) setActivityId(c.activity_id)
+              }}
+            >
+              <option value="">Hors campagne</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {activityId ? c.name : `${refs.activities.find((a) => a.id === c.activity_id)?.name ?? '?'} — ${c.name}`}
+                  {c.status === 'CLOSED' ? ' (clôturée)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           {isSale ? 'Sorti du stock de' : 'Entré en stock à (produits seulement)'}
           <select required={isSale} value={locationId} onChange={(e) => setLocationId(e.target.value)}>

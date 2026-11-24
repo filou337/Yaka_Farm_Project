@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.api.deps import Context, current_context
 from app.db import get_db
 from app.models import (
-    Action, Activity, Location, Membership, Module, Operation, OperationStatus, OperationType, Participant, Product, Scope,
+    Action, Activity, Campaign, Location, Membership, Module, Operation, OperationStatus, OperationType, Participant, Product, Scope,
     StockBalance, StockMovement, Transfer, TreasuryAccount,
 )
 from app.services import audit, exports, finance, stocks
@@ -75,18 +75,19 @@ def _people(db: Session, project_id) -> dict:
 def _operation_sheets(db: Session, project_id, ops: list[Operation]) -> list[Sheet]:
     accounts = _names(db, TreasuryAccount, project_id)
     activities = _names(db, Activity, project_id)
+    campaigns = _names(db, Campaign, project_id)
     locations = _names(db, Location, project_id)
     products = {p.id: p for p in db.scalars(select(Product).where(Product.project_id == project_id)).all()}
     people = _people(db, project_id)
     main = Sheet("Opérations", [
-        "Date", "Type", "État", "Caisse", "Devise", "Total", "Date de règlement", "Activité", "Lieu", "Catégorie",
+        "Date", "Type", "État", "Caisse", "Devise", "Total", "Date de règlement", "Activité", "Campagne", "Lieu", "Catégorie",
         "Client / fournisseur", "Payé par", "Réalisé par", "Note", "Motif du refus", "Référence",
     ])
     lines = Sheet("Lignes", ["Référence", "Date", "Type", "État", "Produit", "Libellé", "Quantité", "Unité", "Prix unitaire", "Montant", "Devise"])
     for op in ops:
         main.rows.append([
             op.op_date, TYPE[op.type], STATUS[op.status.value], accounts.get(op.account_id), op.currency.value, op.total, op.paid_on,
-            activities.get(op.activity_id), locations.get(op.location_id), op.category, op.counterparty,
+            activities.get(op.activity_id), campaigns.get(op.campaign_id), locations.get(op.location_id), op.category, op.counterparty,
             people.get(op.funder_id), people.get(op.executor_id), op.note, op.rejection_reason, str(op.id),
         ])
         for line in op.lines:
@@ -104,6 +105,7 @@ def _operation_sheets(db: Session, project_id, ops: list[Operation]) -> list[She
 def export_operations(
     ctx: Context = Depends(current_context), db: Session = Depends(get_db), format: Format = Format.xlsx,
     type: OperationType | None = None, status: OperationStatus | None = None, activity_id: uuid.UUID | None = None,
+    campaign_id: uuid.UUID | None = None,
     date_from: Annotated[date | None, Query(alias="from")] = None, date_to: Annotated[date | None, Query(alias="to")] = None,
 ) -> Response:
     _need_project(ctx, Module.OPERATIONS)
@@ -115,12 +117,14 @@ def export_operations(
         q = q.where(Operation.status == status)
     if activity_id:
         q = q.where(Operation.activity_id == activity_id)
+    if campaign_id:
+        q = q.where(Operation.campaign_id == campaign_id)
     if date_from:
         q = q.where(Operation.op_date >= date_from)
     if date_to:
         q = q.where(Operation.op_date <= date_to)
     ops = list(db.scalars(q.order_by(Operation.op_date, Operation.created_at)).all())
-    filters = {"type": type and type.value, "status": status and status.value, "activity_id": activity_id, "from": date_from, "to": date_to}
+    filters = {"type": type and type.value, "status": status and status.value, "activity_id": activity_id, "campaign_id": campaign_id, "from": date_from, "to": date_to}
     return _send(db, ctx, "operations", _operation_sheets(db, pid, ops), format, filters)
 
 

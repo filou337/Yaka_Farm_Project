@@ -165,6 +165,36 @@ class Activity(Base):
     active: Mapped[bool] = mapped_column(default=True)
 
 
+class CampaignStatus(str, enum.Enum):
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+
+
+class Campaign(Base):
+    """Campagne agricole : une période de production d'une activité (ex. saison des pluies 2026).
+
+    Ouverte, son résultat est provisoire ; clôturée, elle est protégée (aucune nouvelle opération,
+    aucune récolte) et ne se rouvre qu'avec un motif (Architecture §7).
+    """
+
+    __tablename__ = "campaigns"
+    __table_args__ = (
+        UniqueConstraint("activity_id", "name"),
+        CheckConstraint("end_date IS NULL OR end_date >= start_date", name="ck_campaign_dates"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    activity_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("activities.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[CampaignStatus] = mapped_column(Enum(CampaignStatus, name="campaign_status"), default=CampaignStatus.OPEN)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Product(Base):
     __tablename__ = "products"
     __table_args__ = (UniqueConstraint("project_id", "name"),)
@@ -226,6 +256,7 @@ class Operation(Base):
     total: Mapped[Decimal] = mapped_column(AMOUNT)  # recalculé par le serveur
 
     activity_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("activities.id"), index=True)
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campaigns.id"), index=True)  # de la même activité
     # Lieu de stockage : sortie de stock pour une vente, entrée pour un achat de produit stocké.
     location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("locations.id"))
     category: Mapped[str | None] = mapped_column(String(80))  # achats : semences, carburant, main-d'œuvre…
@@ -387,6 +418,7 @@ class StockMovement(Base):
     value: Mapped[Decimal] = mapped_column(AMOUNT)  # en EUR
     # Un mouvement issu d'une ligne d'opération n'est jamais recréé (unicité).
     operation_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("operation_lines.id"), unique=True)
+    campaign_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campaigns.id"), index=True)  # récolte d'une campagne
     mov_date: Mapped[date] = mapped_column(Date)
     reason: Mapped[str | None] = mapped_column(String(500))
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))

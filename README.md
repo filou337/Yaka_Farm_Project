@@ -135,5 +135,8 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
   d'export et inscrits au journal d'audit ; anonymisation d'un compte sur demande (RGPD)
 - Écran « Droits » : l'administrateur principal règle, pour chaque personne, chaque module et action
   (aucun, les siennes, tout le projet, interdit), avec effet immédiat et trace dans le journal d'audit
+- Campagnes agricoles (une période de production d'une activité) : achats, ventes et récoltes rattachés à une campagne,
+  résultat par activité et par campagne (provisoire tant qu'elle est ouverte), coût de production par unité récoltée ;
+  clôture refusée s'il reste des opérations en attente, campagne clôturée protégée, réouverture avec motif journalisé
 - Justificatifs (photo du reçu ou PDF) sur chaque opération : photo réduite sur le téléphone avant l'envoi,
   métadonnées (dont la position GPS) supprimées, fichiers privés servis seulement après contrôle des droits, sauvegardés chaque jour

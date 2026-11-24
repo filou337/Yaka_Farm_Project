@@ -95,6 +95,36 @@ export interface ProjectInfo {
   currencies: Currency[]
 }
 export interface Activity { id: string; name: string; active: boolean }
+export type CampaignStatus = 'OPEN' | 'CLOSED'
+export interface Campaign {
+  id: string
+  activity_id: string
+  name: string
+  start_date: string
+  end_date: string | null
+  status: CampaignStatus
+  closed_at: string | null
+  version: number
+}
+export interface CampaignInput { name: string; start_date: string; end_date: string | null }
+export interface Result { sales: string; costs: string; net: string; operations: number }
+export interface CampaignResult {
+  campaign: Campaign
+  result: Result
+  provisional: boolean
+  harvests: { product_id: string; name: string; unit: string; quantity: string }[]
+  unit_cost: string | null
+  unit_cost_note: 'no_harvest' | 'several_products' | null
+}
+export interface ActivityResult {
+  activity_id: string | null
+  name: string
+  active: boolean
+  total: Result
+  outside_campaigns: Result
+  campaigns: CampaignResult[]
+}
+export interface Results { currency: Currency; activities: ActivityResult[] }
 export interface Product { id: string; name: string; unit: string; active: boolean }
 export interface Participant { id: string; display_name: string }
 export interface TreasuryAccount {
@@ -117,6 +147,7 @@ export interface OperationInput {
   paid_on: string | null
   account_id: string
   activity_id: string | null
+  campaign_id?: string | null
   location_id: string | null
   category: string | null
   counterparty: string | null
@@ -260,6 +291,7 @@ export interface MovementInput {
   counted_quantity?: string
   value?: string
   currency?: Currency
+  campaign_id?: string
   reason?: string
 }
 
@@ -299,7 +331,14 @@ export interface ImportBatch {
   rows: ImportRow[] | null
 }
 
-export interface OperationFilters { type?: OperationType; status?: OperationStatus; activity_id?: string; from?: string; to?: string }
+export interface OperationFilters {
+  type?: OperationType
+  status?: OperationStatus
+  activity_id?: string
+  campaign_id?: string
+  from?: string
+  to?: string
+}
 
 export const api = {
   me: () => request<Me>('GET', '/auth/me'),
@@ -323,6 +362,13 @@ export const api = {
   participants: () => request<Participant[]>('GET', '/participants'),
   activities: () => request<Activity[]>('GET', '/activities'),
   createActivity: (name: string) => request<Activity>('POST', '/activities', { name }),
+  campaigns: () => request<Campaign[]>('GET', '/campaigns'),
+  createCampaign: (body: CampaignInput & { activity_id: string }) => request<Campaign>('POST', '/campaigns', body),
+  updateCampaign: (id: string, version: number, body: CampaignInput) => request<Campaign>('PUT', `/campaigns/${id}`, { ...body, version }),
+  closeCampaign: (id: string, version: number) => request<Campaign>('POST', `/campaigns/${id}/close`, { version }),
+  reopenCampaign: (id: string, version: number, reason: string) =>
+    request<Campaign>('POST', `/campaigns/${id}/reopen`, { version, reason }),
+  results: (currency: Currency) => request<Results>('GET', `/results?currency=${currency}`),
   products: () => request<Product[]>('GET', '/products'),
   createProduct: (name: string, unit: string) => request<Product>('POST', '/products', { name, unit }),
   accounts: () => request<TreasuryAccount[]>('GET', '/treasury-accounts'),

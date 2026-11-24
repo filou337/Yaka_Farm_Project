@@ -63,8 +63,8 @@ def test_formula_injection_is_neutralised(admin, setup):
     _validate(admin, body)
     wb = _xlsx(admin.get("/api/exports/operations"))
     row = list(wb["Opérations"].values)[1]
-    assert row[10] == "'=HYPERLINK(\"http://evil\")" and row[13] == "'+33 6 00"
-    cell = wb["Opérations"]["K2"]
+    assert row[11] == "'=HYPERLINK(\"http://evil\")" and row[14] == "'+33 6 00"
+    cell = wb["Opérations"]["L2"]
     assert cell.data_type == "s"
     csv = admin.get("/api/exports/operations", params={"format": "csv"}).content.decode("utf-8-sig")
     assert ";'=HYPERLINK" in csv.replace('"', "")

@@ -58,6 +58,7 @@ export function OperationDetailPage() {
   const name = (pid: string | null) => refs.participants.find((p) => p.id === pid)?.display_name ?? '—'
   const account = refs.accounts.find((a) => a.id === op.account_id)
   const activity = refs.activities.find((a) => a.id === op.activity_id)
+  const campaign = refs.campaigns.find((c) => c.id === op.campaign_id)
   const hint = convertHint(op.total, op.currency, refs.project?.cfa_currency ?? null)
 
   return (
@@ -102,6 +103,15 @@ export function OperationDetailPage() {
           <dd>{refs.locations.find((l) => l.id === op.location_id)?.name ?? '—'}</dd>
           <dt>Activité</dt>
           <dd>{activity?.name ?? 'Non affectée'}</dd>
+          {campaign && (
+            <>
+              <dt>Campagne</dt>
+              <dd>
+                {campaign.name}
+                {campaign.status === 'CLOSED' ? ' (clôturée)' : ''}
+              </dd>
+            </>
+          )}
           {op.category && (
             <>
               <dt>Catégorie</dt>

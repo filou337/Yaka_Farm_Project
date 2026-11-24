@@ -22,7 +22,7 @@ from app.models import (
     STOCK_VALUATION_CURRENCY, Action, Currency, Direction, Location, Module, MovementKind, Product, Scope,
     StockBalance, StockMovement,
 )
-from app.services import audit, stocks
+from app.services import audit, campaigns, stocks
 from app.services.permissions import can
 
 router = APIRouter(prefix="/api")
@@ -80,6 +80,7 @@ class MovementIn(BaseModel):
     quantity: Qty | None = None  # récolte et perte
     counted_quantity: Qty | None = None  # inventaire : quantité réellement comptée
     value: Qty | None = None  # récolte : valeur totale facultative
+    campaign_id: uuid.UUID | None = None  # récolte : campagne d'origine (coût unitaire de production)
     currency: Currency = STOCK_VALUATION_CURRENCY
     reason: Annotated[str, Field(max_length=500)] | None = None
 
@@ -94,6 +95,7 @@ class MovementOut(BaseModel):
     unit_cost: Num
     value: Num
     operation_line_id: uuid.UUID | None
+    campaign_id: uuid.UUID | None
     mov_date: date
     reason: str | None
     author_id: uuid.UUID
@@ -216,6 +218,15 @@ def create_movement(body: MovementIn, response: Response, ctx: Context = Depends
     if body.mov_date > date.today():
         raise HTTPException(400, {"code": "future_date", "message": "La date ne peut pas être dans le futur."})
 
+    if body.campaign_id is not None:
+        if kind != MovementKind.HARVEST:
+            raise HTTPException(400, {"code": "campaign_harvest_only", "message": "Seule une récolte se rattache à une campagne."})
+        try:
+            campaigns.resolve(db, m.project_id, body.campaign_id, None, shared=True)
+        except campaigns.CampaignError as e:
+            db.rollback()
+            raise HTTPException(e.status, {"code": e.code, "message": e.message})
+
     try:
         balance = stocks.lock_balances(db, m.project_id, {(body.product_id, body.location_id)})[(body.product_id, body.location_id)]
         if kind == MovementKind.ADJUSTMENT:
@@ -240,6 +251,7 @@ def create_movement(body: MovementIn, response: Response, ctx: Context = Depends
             product_id=body.product_id, location_id=body.location_id, direction=direction, kind=kind,
             quantity=quantity, mov_date=body.mov_date, value=value, currency=currency, reason=reason,
         ), balance)
+        move.campaign_id = body.campaign_id
         if body.id is not None:
             move.id = body.id
         db.flush()
@@ -247,6 +259,7 @@ def create_movement(body: MovementIn, response: Response, ctx: Context = Depends
         _error(db, e)
 
     audit.record(db, "stock.movement", project_id=m.project_id, actor_id=m.user_id, entity="stock_movement", entity_id=move.id, reason=reason,
-                 after={"kind": kind.value, "direction": direction.value, "quantity": str(quantity), "value": str(move.value)})
+                 after={"kind": kind.value, "direction": direction.value, "quantity": str(quantity), "value": str(move.value),
+                        "campaign_id": str(body.campaign_id) if body.campaign_id else None})
     db.commit()
     return MovementOut.model_validate(move)

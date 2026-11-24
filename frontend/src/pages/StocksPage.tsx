@@ -23,7 +23,16 @@ export function StocksPage() {
   const [notice, setNotice] = useState('')
 
   const [kind, setKind] = useState<Kind>('HARVEST')
-  const [form, setForm] = useState({ product_id: '', location_id: '', mov_date: today(), quantity: '', value: '', currency: 'EUR' as Currency, reason: '' })
+  const [form, setForm] = useState({
+    product_id: '',
+    location_id: '',
+    mov_date: today(),
+    quantity: '',
+    value: '',
+    currency: 'EUR' as Currency,
+    campaign_id: '',
+    reason: '',
+  })
   const moveId = useRef(crypto.randomUUID())
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
 
@@ -49,6 +58,7 @@ export function StocksPage() {
   const productName = (id: string) => refs.products.find((p) => p.id === id)
   const locationName = (id: string) => refs.locations.find((l) => l.id === id)?.name ?? '—'
   const selected = refs.products.find((p) => p.id === form.product_id)
+  const openCampaigns = refs.campaigns.filter((c) => c.status === 'OPEN')
   const current = state?.balances.find((b) => b.product_id === form.product_id && b.location_id === form.location_id)
 
   async function submit(e: FormEvent) {
@@ -69,6 +79,7 @@ export function StocksPage() {
         mov_date: form.mov_date,
         ...(kind === 'ADJUSTMENT' ? { counted_quantity: qty } : { quantity: qty }),
         ...(kind === 'HARVEST' && value ? { value, currency: form.currency } : {}),
+        ...(kind === 'HARVEST' && form.campaign_id ? { campaign_id: form.campaign_id } : {}),
         reason: form.reason.trim() || undefined,
       })
       moveId.current = crypto.randomUUID()
@@ -267,6 +278,20 @@ export function StocksPage() {
             </label>
             {kind === 'HARVEST' && (
               <>
+                {openCampaigns.length > 0 && (
+                  <label className="field">
+                    Campagne (facultatif)
+                    <select value={form.campaign_id} onChange={(e) => setForm({ ...form, campaign_id: e.target.value })}>
+                      <option value="">Aucune</option>
+                      {openCampaigns.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {refs.activities.find((a) => a.id === c.activity_id)?.name ?? '?'} — {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="muted small">Sert au coût de production par unité récoltée.</span>
+                  </label>
+                )}
                 <label className="field">
                   Valeur totale (facultatif)
                   <input inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} />

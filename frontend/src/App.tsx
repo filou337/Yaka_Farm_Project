@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { Layout } from './components/Layout'
 import { ActivatePage } from './pages/ActivatePage'
+import { CampaignsPage } from './pages/CampaignsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { FinancesPage, LedgerPage, MemberAccountPage } from './pages/FinancesPage'
 import { ImportPage } from './pages/ImportPage'
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
         <Route path="/parametres" element={<SettingsPage />} />
         <Route path="/stocks" element={<StocksPage />} />
+        <Route path="/campagnes" element={<CampaignsPage />} />
         <Route path="/finances" element={<FinancesPage />} />
         <Route path="/finances/caisses/:id" element={<LedgerPage />} />
         <Route path="/finances/membres/:id" element={<MemberAccountPage />} />
