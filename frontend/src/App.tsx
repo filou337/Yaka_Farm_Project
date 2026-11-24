@@ -3,6 +3,7 @@ import { useAuth } from './authContext'
 import { Layout } from './components/Layout'
 import { ActivatePage } from './pages/ActivatePage'
 import { DashboardPage } from './pages/DashboardPage'
+import { FinancesPage, LedgerPage, MemberAccountPage } from './pages/FinancesPage'
 import { ImportPage } from './pages/ImportPage'
 import { AccountDeletionPage, LegalNoticePage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
@@ -49,6 +50,9 @@ export default function App() {
         <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
         <Route path="/parametres" element={<SettingsPage />} />
         <Route path="/stocks" element={<StocksPage />} />
+        <Route path="/finances" element={<FinancesPage />} />
+        <Route path="/finances/caisses/:id" element={<LedgerPage />} />
+        <Route path="/finances/membres/:id" element={<MemberAccountPage />} />
         <Route path="/import" element={<ImportPage />} />
       </Route>
       {legal}

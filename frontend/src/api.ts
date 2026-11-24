@@ -142,6 +142,59 @@ export interface Operation extends Omit<OperationInput, 'lines' | 'paid_on'> {
   lines: Line[]
 }
 
+// Espace Comptes et finances
+export type TransferStatus = 'SUBMITTED' | 'VALIDATED' | 'REJECTED' | 'CANCELLED'
+export interface Transfer {
+  id: string
+  status: TransferStatus
+  version: number
+  transfer_date: string
+  from_account_id: string
+  to_account_id: string
+  amount_sent: string
+  amount_received: string
+  note: string | null
+  author_id: string
+  decided_by: string | null
+  decided_at: string | null
+  reason: string | null
+  created_at: string
+}
+export interface TransferInput { from_account_id: string; to_account_id: string; amount_sent: string; transfer_date: string; note: string | null }
+export type LedgerKind = 'SALE' | 'PURCHASE' | 'TRANSFER' | 'TRANSFER_CANCEL'
+export interface LedgerLine {
+  entry_id: string
+  paid_on: string
+  direction: 'IN' | 'OUT'
+  amount: string
+  balance: string
+  kind: LedgerKind
+  label: string
+  operation_id: string | null
+  transfer_id: string | null
+}
+export interface Ledger {
+  account_id: string
+  account_name: string
+  currency: Currency
+  date_from: string | null
+  date_to: string
+  opening: string
+  closing: string
+  total_in: string
+  total_out: string
+  lines: LedgerLine[]
+}
+export interface MemberTotals { currency: Currency; funded: string; sales: string; purchases: string }
+export interface MemberAccount {
+  participant_id: string
+  display_name: string
+  is_me: boolean
+  totals: MemberTotals[]
+  validated_count: number
+  pending_count: number
+}
+
 export interface Location { id: string; name: string; active: boolean }
 export type MovementKind = 'PURCHASE' | 'SALE' | 'HARVEST' | 'LOSS' | 'ADJUSTMENT'
 export interface StockBalance {
@@ -295,6 +348,19 @@ export const api = {
   createMovement: (body: MovementInput) => request<StockMovement>('POST', '/stock-movements', body),
   setThreshold: (productId: string, alert_threshold: string | null) =>
     request<{ ok: boolean }>('PATCH', `/products/${productId}/threshold`, { alert_threshold }),
+  transfers: () => request<Transfer[]>('GET', '/finance/transfers'),
+  createTransfer: (body: TransferInput) => request<Transfer>('POST', '/finance/transfers', body),
+  validateTransfer: (id: string, version: number) => request<Transfer>('POST', `/finance/transfers/${id}/validate`, { version }),
+  rejectTransfer: (id: string, version: number, reason: string) =>
+    request<Transfer>('POST', `/finance/transfers/${id}/reject`, { version, reason }),
+  cancelTransfer: (id: string, version: number, reason: string) =>
+    request<Transfer>('POST', `/finance/transfers/${id}/cancel`, { version, reason }),
+  ledger: (accountId: string, f: { from?: string; to?: string }) => {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString()
+    return request<Ledger>('GET', `/finance/accounts/${accountId}/ledger${q ? `?${q}` : ''}`)
+  },
+  memberAccounts: () => request<MemberAccount[]>('GET', '/finance/members'),
+  memberOperations: (participantId: string) => request<Operation[]>('GET', `/finance/members/${participantId}/operations`),
 }
 
 export const can = (me: Me, permission: string) => me.permissions.includes(permission)
@@ -323,3 +389,10 @@ export const MOVEMENT_LABELS: Record<MovementKind, string> = {
 }
 
 export const isNetworkError = (e: unknown) => e instanceof ApiError && e.status === 0
+
+export const TRANSFER_STATUS_LABELS: Record<TransferStatus, string> = {
+  SUBMITTED: 'À valider',
+  VALIDATED: 'Validé',
+  REJECTED: 'Refusé',
+  CANCELLED: 'Annulé',
+}

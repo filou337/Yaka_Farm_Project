@@ -10,7 +10,8 @@ Légende : [x] fait   [~] en partie   [ ] à faire   [?] décision à prendre
 
 État au 23/11/2026 : V1 codée et testée (91 tests serveur + tests hors ligne de bout en bout, CI verte).
 Prochaine étape : louer le serveur + acheter le domaine (§2), puis installation (DEPLOIEMENT.md) et Play Store (§5-7).
-Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registre RGPD, journaux serveur limités en taille.
+Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registre RGPD, journaux serveur limités en taille,
+                    espace Comptes et finances (107 tests serveur).
 
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
@@ -66,7 +67,9 @@ Fonctions métier
 [x] Caisses et comptes de trésorerie (une devise par compte, solde calculé)
 [x] Conversion EUR <-> FCFA : parité fixe (1 EUR = 655,957), affichage au choix dans le tableau de bord, XOF/XAF dans Paramètres
 [x] Tableau de bord : ventes, achats, solde, trésorerie à date, stocks, par activité et par mois, EUR ou FCFA
-[ ] Espace "Comptes et finances" du comptable
+[~] Espace "Comptes et finances" FAIT : journal de chaque caisse (solde courant), transferts internes entre caisses
+     (validation, refus, annulation par contre-passation ; parité fixe EUR/FCFA), comptes des membres (payé / réalisé),
+     "Mon compte" pour chaque membre ; reste les apports (décision §1) et les exports
 [x] Import initial .xlsx / CSV : stock de départ + historique achats/ventes (correspondance, aperçu, doublons, confirmation, validation du lot, modèles Excel)
 [ ] Exports autorisés
 
@@ -82,7 +85,7 @@ PWA et hors ligne
 [x] Polices Satoshi et Boska intégrées au site (affichées hors ligne, aucune ressource externe, CSP resserrée)
 
 Qualité et sécurité
-[x] Tests automatiques : 81 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
+[x] Tests automatiques : 107 tests serveur (finances, stocks, droits, imports, tableau de bord) + tests hors ligne de bout en bout (frontend/e2e)
 [x] Intégration continue GitHub Actions (tests, migrations, build à chaque push)
 [x] Revue de sécurité OWASP faite (SECURITE.md) : 5 problèmes corrigés, 0 vulnérabilité dans les dépendances livrées
 [ ] Double authentification pour Jordan et les valideurs (recommandé par l'architecture)

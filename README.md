@@ -2,7 +2,7 @@
 
 Application privée de gestion agricole pour suivre le **financement**, les **opérations** et les **stocks** des activités du projet Yaka Farm, sur ordinateur et téléphone, avec saisie hors ligne.
 
-> **Statut :** phase de cadrage. Le dépôt contient les documents de conception et une maquette d'interface. Le développement n'a pas encore commencé.
+> **Statut :** V1 en cours de développement (application fonctionnelle en local, mise en ligne à venir). Voir `YAYA FARM APP CHECK LIST.txt`.
 
 ## Contenu du dépôt
 
@@ -127,3 +127,7 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp
 - Import Excel (.xlsx) / CSV : stock de départ et historique d'achats et ventes ; correspondance des colonnes
   proposée automatiquement, valeurs fixes pour tout le fichier, aperçu ligne par ligne (prête, à corriger, doublon)
   avec les mêmes contrôles que la saisie, confirmation tout-ou-rien, validation du lot ; modèles Excel téléchargeables
+- Espace Comptes et finances : journal de chaque caisse avec solde courant, transferts internes entre caisses
+  (neutres dans les flux, parité fixe EUR/FCFA, validation puis annulation par écritures inverses), comptes des membres
+  (ce que chacun a payé et réalisé) ; chaque membre voit son propre compte
+- Thèmes Jour et Nuit, pages légales publiques (confidentialité, mentions légales, suppression de compte)

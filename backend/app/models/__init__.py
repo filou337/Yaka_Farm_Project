@@ -266,14 +266,54 @@ class OperationLine(Base):
     operation: Mapped[Operation] = relationship(back_populates="lines")
 
 
-class CashEntry(Base):
-    """Écriture de caisse créée à la validation ; une seule par opération."""
+class TransferStatus(str, enum.Enum):
+    SUBMITTED = "SUBMITTED"  # à valider
+    VALIDATED = "VALIDATED"
+    REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"  # validé puis annulé : écritures compensées, rien n'est effacé
 
-    __tablename__ = "cash_entries"
-    __table_args__ = (CheckConstraint("amount >= 0", name="ck_cash_amount_positive"),)
+
+class Transfer(Base):
+    """Transfert interne entre deux caisses du projet : neutre dans les flux (ni vente ni achat).
+
+    Devises différentes : montant reçu = montant envoyé à la parité fixe. Les frais éventuels sont un achat distinct.
+    """
+
+    __tablename__ = "transfers"
+    __table_args__ = (
+        CheckConstraint("from_account_id <> to_account_id", name="ck_transfer_distinct_accounts"),
+        CheckConstraint("amount_sent > 0 AND amount_received > 0", name="ck_transfer_positive"),
+    )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
-    operation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("operations.id"), unique=True)
+    status: Mapped[TransferStatus] = mapped_column(Enum(TransferStatus, name="transfer_status"), default=TransferStatus.SUBMITTED, index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    transfer_date: Mapped[date] = mapped_column(Date)
+    from_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("treasury_accounts.id"))
+    to_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("treasury_accounts.id"))
+    amount_sent: Mapped[Decimal] = mapped_column(AMOUNT)  # devise du compte de départ
+    amount_received: Mapped[Decimal] = mapped_column(AMOUNT)  # devise du compte d'arrivée, calculé par le serveur
+    note: Mapped[str | None] = mapped_column(String(500))
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str | None] = mapped_column(String(500))  # motif du refus ou de l'annulation
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CashEntry(Base):
+    """Écriture de caisse : une par opération validée, ou deux par transfert (plus deux de compensation s'il est annulé)."""
+
+    __tablename__ = "cash_entries"
+    __table_args__ = (
+        CheckConstraint("amount >= 0", name="ck_cash_amount_positive"),
+        CheckConstraint("(operation_id IS NULL) <> (transfer_id IS NULL)", name="ck_cash_single_source"),
+        UniqueConstraint("transfer_id", "account_id", "direction", name="uq_cash_transfer_effect"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
+    operation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("operations.id"), unique=True)
+    transfer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("transfers.id"), index=True)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("treasury_accounts.id"), index=True)
     direction: Mapped[Direction] = mapped_column(Enum(Direction, name="direction"))
     amount: Mapped[Decimal] = mapped_column(AMOUNT)

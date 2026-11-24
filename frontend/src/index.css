@@ -476,3 +476,20 @@ body::before {
 .legal-links a:hover { color: var(--text-main); }
 .site-foot { padding: 0 clamp(16px, 8vw, 120px) 24px; max-width: 1320px; width: 100%; margin: 0 auto; }
 .logo-link { text-decoration: none; }
+
+/* Comptes et finances */
+.transfer-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.transfer-foot p { flex: 1 1 320px; }
+.kpi-link .metric { color: var(--text-main); }
+.form-inline .full { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  .kpis-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kpis-compact .kpi { padding: 14px 16px; }
+  .kpis-compact .metric { font-size: 18px; line-height: 26px; white-space: normal; }
+}
+.show-sm { display: none; }
+@media (max-width: 800px) {
+  table .show-sm { display: table-cell; }
+  .ledger-table td, .ledger-table th { padding: 12px 10px; }
+  .ledger-table .ledger-label { display: block; max-width: 150px; white-space: normal; color: var(--text-muted); font-size: 13px; line-height: 18px; }
+}
