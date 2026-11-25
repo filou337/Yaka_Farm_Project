@@ -1,0 +1,13 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/dist
+**/.env
+**/.env.*
+backend/data
+backups
+.git
+*.pdf
+Inspirations
+Yaka_Farm_Kit_Figma

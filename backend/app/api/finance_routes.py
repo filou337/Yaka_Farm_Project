@@ -229,12 +229,12 @@ def delete_operation(op_id: uuid.UUID, version: int, ctx: Context = Depends(requ
     _load_for(db, ctx, op_id, Action.WRITE)
     try:
         op = operations.get(db, op_id, ctx.membership.project_id, lock=True)
-        keys = attachments.purge_for_operation(db, op.id) if op.status in (OperationStatus.DRAFT, OperationStatus.REJECTED) else []
+        if op.status in (OperationStatus.DRAFT, OperationStatus.REJECTED):
+            attachments.purge_for_operation(db, op.id)
         operations.delete_draft(db, ctx.membership, op_id, version)
     except operations.OperationError as e:
         _err(db, e)
     db.commit()
-    attachments.unlink(keys)
 
 
 @router.post("/operations/{op_id}/submit")
@@ -286,12 +286,7 @@ async def add_attachment(
         att = attachments.add(db, ctx.membership, op, raw, file.filename, id)
     except operations.OperationError as e:
         _err(db, e)
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        attachments.unlink([att.storage_key])
-        raise
+    db.commit()
     return s.AttachmentOut.model_validate(att)
 
 
@@ -308,9 +303,8 @@ def _attachment_for(db: Session, ctx: Context, att_id: uuid.UUID, action: Action
 @router.get("/attachments/{att_id}")
 def get_attachment(att_id: uuid.UUID, ctx: Context = Depends(require(Module.OPERATIONS, Action.READ, Scope.SELF)), db: Session = Depends(get_db)) -> Response:
     att, _ = _attachment_for(db, ctx, att_id, Action.READ)
-    try:
-        data = attachments.path_for(att.storage_key).read_bytes()
-    except OSError:
+    data = att.data
+    if data is None:
         raise HTTPException(410, {"code": "file_missing", "message": "Le fichier de ce justificatif est introuvable sur le serveur."})
     disposition = "inline" if att.content_type.startswith("image/") else "attachment"
     return Response(data, media_type=att.content_type, headers={
@@ -325,8 +319,7 @@ def get_attachment(att_id: uuid.UUID, ctx: Context = Depends(require(Module.OPER
 def delete_attachment(att_id: uuid.UUID, ctx: Context = Depends(require(Module.OPERATIONS, Action.WRITE, Scope.SELF)), db: Session = Depends(get_db)) -> None:
     att, op = _attachment_for(db, ctx, att_id, Action.WRITE)
     try:
-        key = attachments.remove(db, ctx.membership, att, op)
+        attachments.remove(db, ctx.membership, att, op)
     except operations.OperationError as e:
         _err(db, e)
     db.commit()
-    attachments.unlink([key])

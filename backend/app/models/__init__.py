@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    JSON, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, func,
+    JSON, CheckConstraint, Date, DateTime, Enum, ForeignKey, Index, Integer, LargeBinary, Numeric, String, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -306,11 +306,14 @@ class Attachment(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id"), index=True)
     operation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("operations.id"), index=True)
-    storage_key: Mapped[str] = mapped_column(String(64), unique=True)  # nom du fichier sur le disque
+    storage_key: Mapped[str] = mapped_column(String(64), unique=True)  # identifiant aléatoire du fichier
     filename: Mapped[str] = mapped_column(String(200))  # nom d'origine, pour l'affichage seulement
     content_type: Mapped[str] = mapped_column(String(50))  # déterminé par le serveur, pas par le navigateur
     size: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str] = mapped_column(String(64))
+    # Contenu du fichier, gardé dans la base (sauvegardé avec elle ; l'hébergeur n'a pas de disque durable).
+    # Différé : chargé seulement quand on ouvre le justificatif, jamais dans les listes.
+    data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

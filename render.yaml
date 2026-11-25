@@ -1,0 +1,14 @@
+# Mise en ligne gratuite sur Render (voir DEPLOIEMENT_GRATUIT.md).
+services:
+  - type: web
+    name: yaka-farm
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: YAKA_DATABASE_URL
+        sync: false   # adresse de la base Neon, saisie dans le tableau de bord Render (jamais dans GitHub)

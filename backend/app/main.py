@@ -9,6 +9,7 @@ from app.api.import_routes import router as import_router
 from app.api.routes import router
 from app.api.stock_routes import router as stock_router
 from app.core.config import settings
+from app.web import mount_frontend
 
 # En production, la documentation interactive n'est pas publiée (elle révélerait toutes les routes).
 _docs = settings.env != "production"
@@ -27,3 +28,7 @@ app.include_router(import_router)
 app.include_router(accounting_router)
 app.include_router(export_router)
 app.include_router(campaign_router)
+
+# Hébergement en un seul service : l'API sert aussi l'interface (à déclarer en dernier).
+if settings.static_dir:
+    mount_frontend(app, settings.static_dir)

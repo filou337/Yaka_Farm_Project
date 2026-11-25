@@ -6,17 +6,19 @@ import uuid
 import pytest
 from PIL import Image
 
-from app.core.config import settings
-from app.models import Profile
+from sqlalchemy import func, select
+
+from app.db import SessionLocal
+from app.models import Attachment, Profile
 from tests.conftest import create_active_member
 from tests.test_operations import purchase
 from tests.test_operations import setup  # noqa: F401
 
 
-@pytest.fixture(autouse=True)
-def storage(tmp_path, monkeypatch):
-    monkeypatch.setattr(settings, "attachments_dir", str(tmp_path))
-    return tmp_path
+def stored() -> list[tuple[str, int]]:
+    """Justificatifs rangés dans la base : (identifiant de stockage, taille du contenu)."""
+    with SessionLocal() as db:
+        return db.execute(select(Attachment.storage_key, func.length(Attachment.data))).all()
 
 
 def photo(size=(3000, 1500), fmt="JPEG", gps=True) -> bytes:
@@ -42,7 +44,7 @@ def _upload(client, op_id, data, name="recu.jpg", ctype="image/jpeg"):
     return client.post(f"/api/operations/{op_id}/attachments", files={"file": (name, data, ctype)})
 
 
-def test_photo_is_cleaned_resized_and_listed(admin, setup, storage):
+def test_photo_is_cleaned_resized_and_listed(admin, setup):
     op = _op(admin, setup)
     r = _upload(admin, op["id"], photo())
     assert r.status_code == 201, r.text
@@ -57,8 +59,8 @@ def test_photo_is_cleaned_resized_and_listed(admin, setup, storage):
     assert max(img.size) == 2000  # réduit
     assert not img.getexif()  # métadonnées (dont GPS) supprimées
     # Stocké sous un identifiant aléatoire, sans le nom d'origine.
-    files = [f.name for f in storage.iterdir()]
-    assert len(files) == 1 and "recu" not in files[0]
+    [(key, size)] = stored()
+    assert "recu" not in key and size == len(got.content)
 
 
 def test_pdf_accepted_and_downloaded_as_attachment(admin, setup):
@@ -108,15 +110,15 @@ def test_rights_and_locking(admin, setup):
     assert _upload(admin, op["id"], photo(gps=False)).status_code == 201
 
 
-def test_delete_attachment_and_draft_removes_files(admin, setup, storage):
+def test_delete_attachment_and_draft_removes_files(admin, setup):
     op = _op(admin, setup)
     a1 = _upload(admin, op["id"], photo()).json()
     _upload(admin, op["id"], photo(gps=False))
     assert admin.delete(f"/api/attachments/{a1['id']}").status_code == 204
     assert admin.get(f"/api/attachments/{a1['id']}").status_code == 404
-    assert len(list(storage.iterdir())) == 1
+    assert len(stored()) == 1
     assert admin.delete(f"/api/operations/{op['id']}", params={"version": op["version"]}).status_code == 204
-    assert list(storage.iterdir()) == []
+    assert stored() == []
 
 
 def test_author_with_self_rights_only_sees_own(admin, setup):

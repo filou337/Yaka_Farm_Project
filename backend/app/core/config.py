@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,8 +17,20 @@ class Settings(BaseSettings):
     ip_window_minutes: int = 15  # …sur cette fenêtre glissante
     offline_days: int = 7  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
 
-    # Justificatifs : dossier privé hors du site web (volume Docker en production), jamais servi directement.
+    # Dossier de l'interface construite (frontend/dist) quand l'API la sert elle-même (Render). Vide : Caddy la sert.
+    static_dir: str = ""
+
+    # Ancien dossier des justificatifs (avant leur passage dans la base) : lu une seule fois par la migration.
     attachments_dir: str = "./data/attachments"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, url: str) -> str:
+        """Accepte l'adresse telle que la donnent les hébergeurs (Neon : postgresql://…?sslmode=require)."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
 
 settings = Settings()

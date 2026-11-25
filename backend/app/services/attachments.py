@@ -4,13 +4,12 @@
 - Le type est déterminé par le contenu du fichier, jamais par son nom ni par le navigateur.
 - Les photos sont réencodées : vérification que c'est une vraie image, suppression des métadonnées
   (dont la position GPS des téléphones) et réduction à 2 000 px de côté.
-- Stockage privé, sous un identifiant aléatoire ; l'accès passe toujours par l'API et les droits
-  sur l'opération. Un justificatif d'une opération validée ne se supprime plus.
+- Stockage privé dans la base de données (sauvegardé avec elle) ; l'accès passe toujours par l'API
+  et les droits sur l'opération. Un justificatif d'une opération validée ne se supprime plus.
 """
 
 import hashlib
 import io
-import os
 import re
 import uuid
 from dataclasses import dataclass
@@ -20,7 +19,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.models import Attachment, Membership, Operation, OperationStatus
 from app.services import audit
 from app.services.operations import OperationError
@@ -39,18 +37,6 @@ class Prepared:
     data: bytes
     content_type: str
     extension: str
-
-
-def _storage_dir() -> Path:
-    path = Path(settings.attachments_dir)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def path_for(key: str) -> Path:
-    if not re.fullmatch(r"[0-9a-f]{32}", key):  # jamais de chemin construit à partir d'une saisie
-        raise ValueError("clé de stockage invalide")
-    return _storage_dir() / key
 
 
 def prepare(raw: bytes) -> Prepared:
@@ -102,15 +88,11 @@ def add(db: Session, actor: Membership, op: Operation, raw: bytes, filename: str
     if count >= MAX_PER_OPERATION:
         raise OperationError("too_many_files", f"{MAX_PER_OPERATION} justificatifs au maximum par opération.", 409)
     prepared = prepare(raw)
-    key = uuid.uuid4().hex
-    target = path_for(key)
-    tmp = target.with_suffix(".tmp")
-    tmp.write_bytes(prepared.data)
-    os.replace(tmp, target)  # écriture atomique
     att = Attachment(
-        id=att_id or uuid.uuid4(), project_id=op.project_id, operation_id=op.id, storage_key=key,
+        id=att_id or uuid.uuid4(), project_id=op.project_id, operation_id=op.id, storage_key=uuid.uuid4().hex,
         filename=clean_filename(filename, prepared.extension), content_type=prepared.content_type,
-        size=len(prepared.data), sha256=hashlib.sha256(prepared.data).hexdigest(), author_id=actor.user_id,
+        size=len(prepared.data), sha256=hashlib.sha256(prepared.data).hexdigest(), data=prepared.data,
+        author_id=actor.user_id,
     )
     db.add(att)
     audit.record(db, "attachment.added", project_id=op.project_id, actor_id=actor.user_id, entity="operation", entity_id=op.id,
@@ -118,29 +100,16 @@ def add(db: Session, actor: Membership, op: Operation, raw: bytes, filename: str
     return att
 
 
-def remove(db: Session, actor: Membership, att: Attachment, op: Operation) -> str:
-    """Supprime l'enregistrement ; renvoie la clé du fichier à effacer après validation de la transaction."""
+def remove(db: Session, actor: Membership, att: Attachment, op: Operation) -> None:
     if op.status in (OperationStatus.SUBMITTED, OperationStatus.VALIDATED):
         raise OperationError("locked", "Le justificatif d'une opération soumise ou validée ne se supprime plus.", 409)
     audit.record(db, "attachment.removed", project_id=op.project_id, actor_id=actor.user_id, entity="operation", entity_id=op.id,
                  before={"attachment_id": str(att.id), "sha256": att.sha256})
     db.delete(att)
-    return att.storage_key
 
 
-def purge_for_operation(db: Session, op_id: uuid.UUID) -> list[str]:
-    """Suppression d'un brouillon : ses justificatifs partent avec lui. Renvoie les clés à effacer."""
-    rows = db.scalars(select(Attachment).where(Attachment.operation_id == op_id)).all()
-    keys = [a.storage_key for a in rows]
-    for a in rows:
+def purge_for_operation(db: Session, op_id: uuid.UUID) -> None:
+    """Suppression d'un brouillon : ses justificatifs partent avec lui."""
+    for a in db.scalars(select(Attachment).where(Attachment.operation_id == op_id)).all():
         db.delete(a)
     db.flush()
-    return keys
-
-
-def unlink(keys: list[str]) -> None:
-    for key in keys:
-        try:
-            path_for(key).unlink(missing_ok=True)
-        except (OSError, ValueError):
-            pass  # un fichier orphelin ne bloque pas l'action ; il n'est plus référencé
