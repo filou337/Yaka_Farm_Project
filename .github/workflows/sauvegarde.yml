@@ -1,0 +1,41 @@
+# Sauvegarde hebdomadaire de la base Neon (données + justificatifs), sans que le PC soit allumé.
+# La copie est chiffrée (mot de passe BACKUP_PASSPHRASE) puis gardée 30 jours dans l'onglet Actions de GitHub.
+# Secrets à créer dans GitHub (Settings → Secrets and variables → Actions) : NEON_DATABASE_URL, BACKUP_PASSPHRASE.
+# Restauration : voir DEPLOIEMENT_GRATUIT.md § 7.
+name: Sauvegarde
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # chaque lundi à 3 h (UTC)
+  workflow_dispatch:       # bouton « Run workflow » pour une sauvegarde à la demande
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copie de la base
+        env:
+          DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Secrets NEON_DATABASE_URL et BACKUP_PASSPHRASE à créer dans GitHub"; exit 1
+          fi
+          mkdir -p out
+          stamp=$(date -u +%F)
+          docker run --rm -e DB_URL -v "$PWD/out:/b" postgres:17-alpine \
+            sh -c 'pg_dump -Fc -f /b/yaka.dump "$DB_URL"'
+          size=$(du -h out/yaka.dump | cut -f1)
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            -o "out/yaka_${stamp}.dump.gpg" out/yaka.dump 3<<<"$PASSPHRASE"
+          rm out/yaka.dump
+          echo "Sauvegarde du ${stamp} : ${size} avant chiffrement" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sauvegarde-yaka
+          path: out/*.gpg
+          retention-days: 30
+          if-no-files-found: error

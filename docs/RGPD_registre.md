@@ -1,6 +1,6 @@
 # Yaka Farm · Registre des traitements (RGPD, article 30)
 
-Dernière mise à jour : 24/11/2026. Les cases **[À COMPLÉTER]** reprennent celles des pages publiques `/confidentialite`, `/mentions-legales` et `/suppression-compte` (fichier `frontend/src/pages/LegalPages.tsx`). Elles doivent toutes être remplies avant la publication sur le Play Store.
+Dernière mise à jour : 04/12/2026 (hébergement gratuit Render + Neon). Les cases **[À COMPLÉTER]** reprennent celles des pages publiques `/confidentialite`, `/mentions-legales` et `/suppression-compte` (fichier `frontend/src/pages/LegalPages.tsx`). Elles doivent toutes être remplies avant la publication sur le Play Store.
 
 ## Responsable du traitement
 
@@ -8,7 +8,7 @@ Dernière mise à jour : 24/11/2026. Les cases **[À COMPLÉTER]** reprennent ce
 |---|---|
 | Responsable | Yaka Farm, [À COMPLÉTER : adresse postale] |
 | Contact | [À COMPLÉTER : e-mail, ex. contact@yakafarm.fr] |
-| Sous-traitant | Hébergeur du serveur : [À COMPLÉTER : nom, pays UE] |
+| Sous-traitants | Render Services, Inc. (application) et Neon, LLC, filiale de Databricks, Inc. (base PostgreSQL) : sociétés américaines, serveurs et données à Francfort (Allemagne). Encadrement : Data Privacy Framework UE–États-Unis et clauses contractuelles types (DPA proposé par chaque hébergeur) |
 
 ## Traitement 1 · Gestion du projet Yaka Farm
 
@@ -19,9 +19,9 @@ Dernière mise à jour : 24/11/2026. Les cases **[À COMPLÉTER]** reprennent ce
 | Personnes concernées | Environ 20 membres du projet (France et Afrique), comptable, administrateurs |
 | Données | E-mail, nom affiché, profil et droits, empreinte du mot de passe ; opérations (montants, notes, auteur, payeur, valideur), stocks, caisses ; journal d'audit |
 | Destinataires | Membres du projet selon leurs droits ; hébergeur (sous-traitant technique) |
-| Transferts hors UE | Hébergement dans l'UE ; consultation par des membres depuis l'Afrique, selon leurs droits |
-| Durée | Compte : durée de participation, puis désactivation et anonymisation. Opérations et audit : [À COMPLÉTER : ex. 10 ans]. Sauvegardes : 14 jours |
-| Sécurité | HTTPS, mots de passe hachés, droits contrôlés à chaque requête, verrouillage après 5 échecs, limitation par IP, base non exposée, sauvegardes quotidiennes (voir `SECURITE.md`) |
+| Transferts hors UE | Données hébergées dans l'UE (Francfort) chez des sociétés américaines (voir sous-traitants) ; consultation par des membres depuis l'Afrique, selon leurs droits |
+| Durée | Compte : durée de participation, puis désactivation et anonymisation. Opérations et audit : 10 ans. Sauvegardes : 4 copies hebdomadaires (environ un mois), plus l'historique court de Neon |
+| Sécurité | HTTPS, mots de passe hachés, droits contrôlés à chaque requête, verrouillage après 5 échecs, limitation par IP, base accessible seulement en connexion chiffrée avec mot de passe, sauvegardes hebdomadaires (voir `SECURITE.md` et `DEPLOIEMENT_GRATUIT.md`) |
 
 ## Traitement 2 · Sécurité des accès
 

@@ -109,8 +109,10 @@ export function PrivacyPage() {
       <ul>
         <li>Les membres du projet, uniquement selon les droits que l’administrateur leur a donnés.</li>
         <li>
-          L’hébergeur du serveur, en tant que sous-traitant technique : <Todo>nom et pays de l’hébergeur</Todo>. Les données
-          sont hébergées dans l’Union européenne.
+          Les hébergeurs, en tant que sous-traitants techniques : Render Services, Inc. (application) et Neon, LLC, filiale de
+          Databricks, Inc. (base de données). Ce sont des sociétés américaines, mais les serveurs et les données sont situés à
+          Francfort (Allemagne), dans l’Union européenne. Un accès depuis les États-Unis par ces sociétés reste encadré par le
+          Data Privacy Framework UE–États-Unis et par les clauses contractuelles types de la Commission européenne.
         </li>
       </ul>
       <p>
@@ -122,18 +124,18 @@ export function PrivacyPage() {
       <ul>
         <li>Compte : tant que vous participez au projet. Ensuite, il est désactivé puis supprimé ou anonymisé.</li>
         <li>
-          Opérations financières et journal d’audit : <Todo>durée de conservation, par exemple 10 ans</Todo>, car ils forment
+          Opérations financières et journal d’audit : 10 ans, car ils forment
           l’historique des comptes du projet.
         </li>
         <li>Adresses IP des tentatives de connexion : 24 heures. Sessions : 12 heures.</li>
-        <li>Sauvegardes : 14 jours, puis effacement automatique.</li>
+        <li>Sauvegardes : les 4 dernières copies hebdomadaires (environ un mois), puis effacement.</li>
       </ul>
 
       <h2>Sécurité</h2>
       <p>
         Les échanges sont chiffrés (HTTPS). Les mots de passe sont hachés. Les droits sont contrôlés à chaque requête. Le compte
-        est verrouillé après plusieurs échecs de connexion. La base de données n’est pas accessible depuis Internet et elle est
-        sauvegardée chaque jour.
+        est verrouillé après plusieurs échecs de connexion. La base de données n’accepte que des connexions chiffrées avec mot de
+        passe, et elle est sauvegardée chaque semaine.
       </p>
 
       <h2>Vos droits</h2>
@@ -160,7 +162,11 @@ export function LegalNoticePage() {
       </p>
       <h2>Hébergeur</h2>
       <p>
-        <Todo>raison sociale, adresse et téléphone de l’hébergeur</Todo>
+        Application : Render Services, Inc., États-Unis (<Todo>adresse postale et téléphone de Render</Todo>), serveur situé à
+        Francfort (Allemagne), render.com.
+        <br />
+        Base de données : Neon, LLC, filiale de Databricks, Inc., 160 Spear Street, Suite 1300, San Francisco, CA 94105,
+        États-Unis, données situées à Francfort (Allemagne), neon.com.
       </p>
       <h2>Polices</h2>
       <p>Satoshi et Boska, de Fontshare (Indian Type Foundry), sous licence ITF Free Font.</p>
@@ -200,8 +206,8 @@ export function AccountDeletionPage() {
       <h2>Ce qui est conservé</h2>
       <p>
         Les opérations financières déjà validées et le journal d’audit forment l’historique des comptes du projet. Ils sont
-        conservés <Todo>durée, par exemple 10 ans</Todo>. Votre nom y est remplacé par une mention anonyme (« Ancien membre »).
-        Les sauvegardes sont effacées automatiquement au bout de 14 jours.
+        conservés 10 ans. Votre nom y est remplacé par une mention anonyme (« Ancien membre »).
+        Les sauvegardes sont effacées au bout d’un mois environ (4 copies hebdomadaires).
       </p>
     </LegalLayout>
   )

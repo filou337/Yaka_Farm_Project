@@ -71,15 +71,34 @@ L'icône Yaka Farm apparaît comme une vraie appli, plein écran, utilisable hor
 Chaque `git push` sur `main` redéploie automatiquement l'appli. Les migrations de la base s'appliquent au démarrage.
 Les téléphones reçoivent la nouvelle version au prochain lancement.
 
-## 7. Sauvegardes
+## 7. Sauvegardes (automatiques, PC éteint)
 
-Neon garde un court historique de la base (restauration à un instant passé, quelques heures seulement sur l'offre gratuite). Pour une copie complète, depuis le PC :
+Neon ne garde qu'un court historique (quelques heures sur l'offre gratuite). GitHub fait donc une **copie chiffrée chaque lundi** (`.github/workflows/sauvegarde.yml`), gardée 30 jours (soit les 4 dernières). Les justificatifs sont dans la base, donc inclus.
+
+À faire une seule fois, sur GitHub → dépôt → **Settings → Secrets and variables → Actions → New repository secret** :
+
+| Nom | Valeur |
+|---|---|
+| `NEON_DATABASE_URL` | l'adresse Neon de l'étape 1 |
+| `BACKUP_PASSPHRASE` | une longue phrase secrète, **notée en lieu sûr** (sans elle, les copies sont illisibles) |
+
+Puis onglet **Actions → Sauvegarde → Run workflow** pour vérifier que la première copie passe (coche verte).
+
+Restaurer une copie : la télécharger depuis l'onglet Actions (fichier `.zip`), puis depuis le PC :
+
+```bash
+unzip sauvegarde-yaka.zip
+gpg -d -o yaka.dump yaka_AAAA-MM-JJ.dump.gpg        # demande la phrase secrète
+docker run --rm -v "$PWD:/b" postgres:17-alpine pg_restore --clean --if-exists --no-owner -d 'postgresql://…adresse Neon…' /b/yaka.dump
+```
+
+Copie manuelle à tout moment, depuis le PC :
 
 ```bash
 docker run --rm -v "$PWD/backups:/b" postgres:17-alpine pg_dump -Fc -f /b/yaka_$(date +%F).dump 'postgresql://…adresse Neon…'
 ```
 
-À faire régulièrement (par exemple chaque semaine) tant qu'on est sur l'offre gratuite. Les justificatifs sont dans la base, donc inclus dans cette copie.
+Remarque : GitHub met en pause les tâches planifiées d'un dépôt sans aucun `git push` pendant 60 jours (il prévient par e-mail ; un clic sur « Enable workflow » suffit).
 
 ## 8. Passer à la version définitive (plus tard)
 
