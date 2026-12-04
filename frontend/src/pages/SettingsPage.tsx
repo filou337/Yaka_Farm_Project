@@ -105,7 +105,7 @@ export function SettingsPage() {
               <tbody>
                 {refs.accounts.map((a) => (
                   <tr key={a.id}>
-                    <td>{a.name}</td>
+                    <td className="cell-wrap">{a.name}</td>
                     <td>{a.currency}</td>
                     <td>{formatDate(a.opening_date)}</td>
                     <td className="num">{a.balance !== null ? formatMoney(a.balance, a.currency) : '—'}</td>

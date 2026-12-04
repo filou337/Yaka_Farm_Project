@@ -244,7 +244,7 @@ function ProjectDashboard() {
                   <tbody>
                     {data.by_activity.map((a) => (
                       <tr key={a.activity_id ?? 'none'}>
-                        <td>{a.name}</td>
+                        <td className="cell-wrap">{a.name}</td>
                         <td className="num">{m(a.sales)}</td>
                         <td className="num">{m(a.purchases)}</td>
                         <td className="num">{m(a.net)}</td>
@@ -267,7 +267,7 @@ function ProjectDashboard() {
                   <tbody>
                     {data.treasury.map((t) => (
                       <tr key={t.account_id}>
-                        <td>{t.name}</td>
+                        <td className="cell-wrap">{t.name}</td>
                         <td className="num">
                           {formatMoney(t.balance, t.currency)}
                           {t.currency !== currency && <span className="muted small block">≈ {m(t.converted)}</span>}

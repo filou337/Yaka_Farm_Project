@@ -74,7 +74,7 @@ export function OperationDetailPage() {
               {TYPE_LABELS[op.type]} du {formatDate(op.op_date)}
             </p>
             <h1 className="metric-lg">
-              {op.type === 'SALE' ? '+' : '−'} {formatMoney(op.total, op.currency)}
+              {op.type === 'SALE' ? '+' : '−'}{'\u00a0'}{formatMoney(op.total, op.currency)}
             </h1>
             {hint && <p className="muted small">{hint} (conversion indicative)</p>}
           </div>

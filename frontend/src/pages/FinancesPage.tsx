@@ -168,11 +168,11 @@ export function LedgerPage() {
             </div>
             <div className="card kpi">
               <span className="muted small">Entrées</span>
-              <span className="metric flow-in">+ {formatMoney(ledger.total_in, cur)}</span>
+              <span className="metric flow-in">+&nbsp;{formatMoney(ledger.total_in, cur)}</span>
             </div>
             <div className="card kpi">
               <span className="muted small">Sorties</span>
-              <span className="metric flow-out">− {formatMoney(ledger.total_out, cur)}</span>
+              <span className="metric flow-out">−&nbsp;{formatMoney(ledger.total_out, cur)}</span>
             </div>
             <div className="card kpi">
               <span className="muted small">Solde au {formatDate(ledger.date_to)}</span>
@@ -215,7 +215,7 @@ export function LedgerPage() {
                         <td className="num flow-in hide-sm">{l.direction === 'IN' ? formatMoney(l.amount, cur) : ''}</td>
                         <td className="num flow-out hide-sm">{l.direction === 'OUT' ? formatMoney(l.amount, cur) : ''}</td>
                         <td className={`num show-sm ${l.direction === 'IN' ? 'flow-in' : 'flow-out'}`}>
-                          {l.direction === 'IN' ? '+' : '−'} {formatMoney(l.amount, cur)}
+                          {l.direction === 'IN' ? '+' : '−'}{'\u00a0'}{formatMoney(l.amount, cur)}
                         </td>
                         <td className="num">{formatMoney(l.balance, cur)}</td>
                       </tr>
