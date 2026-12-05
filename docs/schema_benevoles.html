@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaka Farm bénévoles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* VOICE travail : un schéma d'équipe, clair, pour les membres du projet
+   IDEA la fiche de circuit d'une coopérative : un trajet de la parcelle jusqu'aux comptes
+   PICTURE le circuit d'une saisie, du champ (sans réseau) à la validation, avec la boucle de refus
+   COLOUR charte Yaka Farm : Jour papier et terre (#EEE6D8, #93441A, #606C5A) ; Nuit forêt (#171E1A, #ACD9B6, #BC9D60)
+   TYPE Boska/Fraunces pour les titres, Satoshi/Manrope pour le texte
+   LAYOUT titre et crédit en haut, circuit pleine largeur ; sur téléphone le circuit devient vertical */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEE6D8,#171E1A);--panel:light-dark(#FAF5EC,#212C25);--raised:light-dark(#E7DCCB,#2A372F);
+--ink:light-dark(#2E1A10,#E6EEE7);--muted:light-dark(#574733,#A9B8AD);--line:light-dark(#D4C5B2,#36463C);
+--acc:light-dark(#93441A,#ACD9B6);--leaf:light-dark(#606C5A,#BC9D60);--zone:light-dark(#E2D6C2,#1D2621);--err:light-dark(#842D22,#E39A8C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Satoshi","Manrope",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Boska","Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:12px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--ink);margin-top:14px}
+.credit{display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding:8px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.credit b{color:var(--acc)}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.fact strong{display:block;font-family:"Boska","Fraunces",serif;font-size:clamp(26px,3vw,34px);line-height:1.1;color:var(--acc);white-space:nowrap}
+.fact span{font-size:14px;color:var(--muted)}
+figure{margin:0}
+.route{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:28px;overflow:hidden}
+.fig{position:relative;height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figcaption{padding:12px 20px 18px;color:var(--muted);font-size:15px;border-top:1px solid var(--line)}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:8px}
+.role{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.role h3{margin:0;font-size:18px}
+.role .who{font-size:14px;color:var(--muted)}
+.role ul{margin:0;padding-left:18px;font-size:15px}
+.role.me{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.time{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.bar{position:relative;height:44px;border-radius:10px;overflow:hidden;display:flex;margin:8px 0 6px}
+.bar div{height:100%;display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.ok{background:var(--leaf);color:var(--panel)}.warn{background:var(--acc);color:var(--panel)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--leaf)}
+.dot.a{background:var(--acc)}.dot.e{background:var(--err)}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mv{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mv b{display:block}
+.mv span{font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--raised);margin-bottom:6px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer b{color:var(--ink)}
+@media(max-width:980px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:940px){.fig{height:640px}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.grid4,.moves{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}.fact strong{font-size:26px}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Les bénévoles et l’appli Yaka Farm : du champ aux comptes</h1>
+        <p class="lead">Une saisie faite sur le terrain, même sans réseau, arrive vérifiée dans les caisses, les stocks et le tableau de bord de tous les membres. Chacun ne voit et ne fait que ce que Jordan lui a ouvert.</p>
+        <div class="credit">Application conçue et développée par <b>Philippe Roumbo</b></div>
+      </div>
+      <div class="facts" aria-label="Repères">
+        <div class="fact"><strong>~20</strong><span>membres, en France et en Afrique</span></div>
+        <div class="fact"><strong>7 jours</strong><span>de travail possible sans réseau</span></div>
+        <div class="fact"><strong>1 saisie</strong><span>met à jour caisse, stock et tableau de bord</span></div>
+      </div>
+    </div>
+
+    <figure class="route">
+      <div class="fig" id="route"><svg id="routeSvg" role="img" aria-label="Circuit d'une saisie : au champ, sur le téléphone sans réseau, envoi automatique au retour du réseau, validation par Jordan ou un valideur, puis mise à jour des comptes. Une saisie refusée revient au bénévole avec son motif."></svg></div>
+      <figcaption>Le circuit d’une saisie. Les deux premières étapes marchent sans réseau ; l’envoi part tout seul quand le téléphone se reconnecte. Une saisie refusée revient à son auteur avec le motif, il la corrige et la soumet de nouveau.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Qui fait quoi</h2>
+    <p>Quatre profils. Les droits se règlent personne par personne, module par module (lire, saisir, valider, exporter), depuis l’écran des droits.</p>
+    <div class="grid4">
+      <div class="role me"><h3>Bénévole / membre</h3><div class="who">La plupart des comptes</div>
+        <ul><li>Saisit achats, ventes et dépenses, avec la photo du reçu</li><li>Voit ses propres apports et ce qu’il a payé ou réalisé</li><li>Stocks : seulement si Jordan les lui ouvre</li></ul></div>
+      <div class="role"><h3>Jordan</h3><div class="who">Administrateur principal</div>
+        <ul><li>Tous les droits</li><li>Seul à accorder des droits d’administration</li><li>Crée les comptes, désactive, anonymise</li></ul></div>
+      <div class="role"><h3>Administrateur délégué</h3><div class="who">Relais de Jordan</div>
+        <ul><li>Les droits que Jordan choisit pour lui</li><li>Par exemple : valider les saisies d’une activité</li></ul></div>
+      <div class="role"><h3>Comptable</h3><div class="who">Suivi financier</div>
+        <ul><li>Finances de tous les membres, journaux de caisse</li><li>Exports Excel et CSV</li><li>Pas d’administration des comptes</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap two">
+    <div>
+      <h2>Travailler sans réseau</h2>
+      <p>Sur un téléphone personnel, l’appli garde une copie des données utiles. Le bénévole consulte et saisit au champ ; tout part au retour du réseau, dans l’ordre de saisie et sans doublon.</p>
+      <div class="time" role="img" aria-label="Après la dernière connexion, 5 jours de travail normal, rappel au 5e jour, accès hors ligne coupé au 7e jour jusqu'à la prochaine connexion.">
+        <div class="bar"><div class="ok" style="width:71.4%">Travail normal</div><div class="warn" style="width:28.6%">Rappel</div></div>
+        <div class="ticks"><span>Dernière connexion</span><span>Jour 5</span><span>Jour 7</span></div>
+      </div>
+      <ul class="list">
+        <li><span class="dot"></span><span><b>Saisies mises en file d’envoi</b> : achats, ventes, récoltes, pertes, inventaires et photos de reçus.</span></li>
+        <li><span class="dot a"></span><span><b>Au 5e jour</b>, un rappel invite à se reconnecter ; <b>au 7e</b>, l’accès hors ligne s’arrête jusqu’à la prochaine connexion.</span></li>
+        <li><span class="dot e"></span><span><b>Saisie refusée par le serveur</b> : elle reste sur le téléphone avec son motif, à corriger ou à supprimer. Rien ne se perd.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Les stocks au quotidien</h2>
+      <p>Les bénévoles qui ont l’accès aux stocks notent ce qui entre et sort des lieux de stockage. Les achats et ventes validés bougent le stock tout seuls.</p>
+      <div class="moves">
+        <div class="mv"><span class="tag">Entrée</span><b>Récolte</b><span>Production du jour, par produit et par lieu</span></div>
+        <div class="mv"><span class="tag">Sortie</span><b>Perte</b><span>Casse, péremption, produit abîmé</span></div>
+        <div class="mv"><span class="tag">Écart</span><b>Inventaire</b><span>Comptage réel, l’écart est corrigé</span></div>
+        <div class="mv"><span class="tag">Automatique</span><b>Achat ou vente validé</b><span>Entrée ou sortie liée à l’opération, coût moyen recalculé</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:24px">
+  <div class="wrap">Yaka Farm · application <b>conçue et développée par Philippe Roumbo</b> · schéma de décembre 2026, d’après la version en ligne de l’appli.</div>
+</footer>
+
+<script>
+{
+const box = document.getElementById('route')
+const svg = document.getElementById('routeSvg')
+const st = [
+  { t: 'Au champ', a: 'Achat, vente,', b: 'récolte, perte', ic: 'leaf' },
+  { t: 'Sur le téléphone', a: 'Brouillon + photo', b: 'du reçu, sans réseau', ic: 'phone' },
+  { t: 'Envoi automatique', a: 'au retour du réseau,', b: 'sans doublon', ic: 'wave' },
+  { t: 'Validation', a: 'par Jordan ou un', b: 'valideur désigné', ic: 'check' },
+  { t: 'Dans les comptes', a: 'caisse, stock et', b: 'tableau de bord', ic: 'chart' },
+]
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const icon = (k, x, y) => {
+  const s = 'fill="none" stroke="var(--panel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"'
+  if (k === 'leaf') return `<path ${s} d="M${x-9} ${y+9}C${x-9} ${y-6} ${x-1} ${y-10} ${x+10} ${y-10}C${x+10} ${y+2} ${x+3} ${y+9} ${x-9} ${y+9}M${x-9} ${y+9}L${x+3} ${y-3}"/>`
+  if (k === 'phone') return `<rect ${s} x="${x-7}" y="${y-11}" width="14" height="22" rx="3"/><path ${s} d="M${x-2} ${y+7}h4"/>`
+  if (k === 'wave') return `<path ${s} d="M${x-10} ${y-2}a14 14 0 0 1 20 0M${x-6} ${y+3}a8 8 0 0 1 12 0"/><circle cx="${x}" cy="${y+8}" r="1.8" fill="var(--panel)"/>`
+  if (k === 'check') return `<path ${s} d="M${x-9} ${y}l6 6l12 -12"/>`
+  return `<path ${s} d="M${x-9} ${y+9}v-7M${x-2} ${y+9}v-13M${x+5} ${y+9}v-9M${x-12} ${y+10}h22"/>`
+}
+const draw = () => {
+  const W = box.clientWidth, H = box.clientHeight
+  const horiz = W >= 880
+  const r = horiz ? 30 : 26
+  let pts, out = ''
+  if (horiz) {
+    const m = 90, gap = (W - 2 * m) / (st.length - 1), y = H * 0.52
+    pts = st.map((_, i) => [m + i * gap, y])
+    const split = (pts[1][0] + pts[2][0]) / 2
+    out += `<rect x="12" y="14" width="${split - 18}" height="${H - 28}" rx="14" fill="var(--zone)"/>`
+    out += `<rect x="${split + 6}" y="14" width="${W - split - 18}" height="${H - 28}" rx="14" fill="var(--zone)" opacity=".55"/>`
+    out += `<text x="28" y="42" font-size="14" font-weight="700" fill="var(--leaf)">Marche sans réseau</text>`
+    out += `<text x="${split + 22}" y="42" font-size="14" font-weight="700" fill="var(--muted)">En ligne · serveur Yaka Farm</text>`
+    const [x3, x1] = [pts[3][0], pts[1][0]], top = y - r - 70
+    out += `<path d="M${x3} ${y - r - 4}C${x3} ${top} ${x1} ${top} ${x1} ${y - r - 8}" fill="none" stroke="var(--err)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#ae)"/>`
+    out += `<text x="${(x1 + x3) / 2}" y="${top - 10}" text-anchor="middle" font-size="14" fill="var(--err)">Refusée avec motif : le bénévole corrige</text>`
+  } else {
+    const x = 96, m = 60, gap = (H - 2 * m) / (st.length - 1)
+    pts = st.map((_, i) => [x, m + i * gap])
+    const split = (pts[1][1] + pts[2][1]) / 2
+    out += `<rect x="10" y="10" width="${W - 20}" height="${split - 14}" rx="14" fill="var(--zone)"/>`
+    out += `<rect x="10" y="${split + 4}" width="${W - 20}" height="${H - split - 14}" rx="14" fill="var(--zone)" opacity=".55"/>`
+    out += `<text x="${W - 24}" y="32" text-anchor="end" font-size="13" font-weight="700" fill="var(--leaf)">Sans réseau</text>`
+    out += `<text x="${W - 24}" y="${split + 26}" text-anchor="end" font-size="13" font-weight="700" fill="var(--muted)">En ligne</text>`
+    const [y3, y1] = [pts[3][1], pts[1][1]]
+    out += `<path d="M${x - r - 4} ${y3}C${24} ${y3} ${24} ${y1} ${x - r - 8} ${y1}" fill="none" stroke="var(--err)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#ae)"/>`
+  }
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join('')
+  out += `<path id="trk" d="${path}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`
+  out += `<path d="${path}" fill="none" stroke="var(--leaf)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>`
+  pts.forEach(([x, y], i) => {
+    const s = st[i], last = i === st.length - 1
+    out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${last ? 'var(--acc)' : 'var(--leaf)'}"/>`
+    out += icon(s.ic, x, y)
+    if (horiz) {
+      out += `<text x="${x}" y="${y + r + 28}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${s.t}</text>`
+      out += `<text x="${x}" y="${y + r + 50}" text-anchor="middle" font-size="14" fill="var(--muted)">${s.a}</text>`
+      out += `<text x="${x}" y="${y + r + 69}" text-anchor="middle" font-size="14" fill="var(--muted)">${s.b}</text>`
+    } else {
+      out += `<text x="${x + r + 16}" y="${y - 6}" font-size="16" font-weight="700" fill="var(--ink)">${s.t}</text>`
+      out += `<text x="${x + r + 16}" y="${y + 14}" font-size="14" fill="var(--muted)">${s.a}</text>`
+      out += `<text x="${x + r + 16}" y="${y + 32}" font-size="14" fill="var(--muted)">${s.b}</text>`
+    }
+  })
+  if (!horiz) out += `<text x="${pts[3][0] + r + 16}" y="${pts[3][1] + 54}" font-size="13" fill="var(--err)">Refusée : retour au bénévole</text>`
+  if (!reduce) out += `<circle r="7" fill="var(--acc)" stroke="var(--panel)" stroke-width="3"><animateMotion dur="7s" repeatCount="indefinite" path="${path}"/></circle>`
+  svg.innerHTML = `<defs><marker id="ae" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--err)"/></marker></defs>` + out
+}
+const ro = new ResizeObserver(draw)
+ro.observe(box)
+}
+</script>
+</body>
+</html>
