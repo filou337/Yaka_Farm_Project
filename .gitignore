@@ -17,3 +17,6 @@ dev-dist/
 # Production
 .env.prod
 backups/
+
+# Graphe de connaissances (graphify), propre à chaque poste
+graphify-out/
