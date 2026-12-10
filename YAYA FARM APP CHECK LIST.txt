@@ -13,6 +13,12 @@ Prochaine étape : louer le serveur + acheter le domaine (§2), puis installatio
 Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registre RGPD, journaux serveur limités en taille,
                     espace Comptes et finances, anonymisation des comptes, exports Excel/CSV, écran des droits, justificatifs,
                     campagnes et résultat par activité / campagne (142 tests serveur).
+Fait du 24/11 au 04/12/2026 : stocks et justificatifs hors ligne, mise en ligne gratuite préparée (Render + Neon, justificatifs
+                    dans la base), pages légales à jour (Render, Neon, conservation 10 ans), sauvegarde hebdomadaire chiffrée par
+                    GitHub, affichage téléphone corrigé (montants et colonnes).
+
+État au 10/12/2026 : V1 prête pour un PREMIER DÉPLOIEMENT GRATUIT avec ~7 utilisateurs pilotes (§2 bis, DEPLOIEMENT_GRATUIT.md).
+Le serveur loué, le domaine et le Play Store (§2, §5-7) attendent l'accord de Jordan sur le budget.
 
 ==================================================================================================================================================
 0. CADRAGE (déjà fait)
@@ -36,7 +42,25 @@ Fait le 24/11/2026 : thèmes Jour/Nuit + logo, pages légales publiques, registr
 [ ] Récupérer un vrai fichier Excel/CSV des données actuelles (pour préparer l'import)
 
 ==================================================================================================================================================
-2. COMPTES ET INFRASTRUCTURE
+2 bis. PREMIER DÉPLOIEMENT GRATUIT (MVP, ~7 utilisateurs pilotes) — voir DEPLOIEMENT_GRATUIT.md
+==================================================================================================================================================
+[x] Code prêt : image Render (API + interface en un seul service), migrations au démarrage, justificatifs dans la base
+[x] render.yaml (offre Free, Francfort, redéploiement à chaque push sur main)
+[x] Sauvegarde hebdomadaire chiffrée (GitHub Actions, 30 jours) + procédure de restauration
+[x] Pages légales et registre RGPD à jour pour Render et Neon
+[ ] Créer la base Neon (Postgres 17, Francfort) et garder l'adresse secrète
+[ ] Créer le service Render depuis le Blueprint et coller l'adresse Neon (YAKA_DATABASE_URL)
+[ ] Vérifier https://<adresse>.onrender.com/api/health -> {"status":"ok"}
+[ ] Créer le compte de Jordan depuis le PC (app.cli bootstrap)
+[ ] Secrets GitHub NEON_DATABASE_URL et BACKUP_PASSPHRASE, puis lancer une 1re sauvegarde à la main
+[ ] Ping toutes les 10 min (cron-job.org ou UptimeRobot) pour éviter la mise en veille
+[ ] Jordan crée les comptes des ~6 autres pilotes (écran Membres) et leur envoie leur lien d'activation
+[ ] Chaque pilote installe l'appli (Android : Chrome > Installer ; iPhone : Safari > Sur l'écran d'accueil)
+[ ] Compléter les cases [À COMPLÉTER] des pages légales (éditeur, responsable) avant d'inviter les pilotes
+[ ] Recueillir les retours des pilotes (1 à 2 semaines), puis décider du passage au serveur loué
+
+==================================================================================================================================================
+2. COMPTES ET INFRASTRUCTURE (version définitive, après accord de Jordan)
 ==================================================================================================================================================
 [ ] Acheter un nom de domaine (ex. yakafarm.fr) - obligatoire pour la TWA
 [ ] Choisir un hébergeur en Europe (RGPD) : un VPS suffit (2 vCPU / 4 Go, Debian 12) — tout tourne en Docker, voir DEPLOIEMENT.md
