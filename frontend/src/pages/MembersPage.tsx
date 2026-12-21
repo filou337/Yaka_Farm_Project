@@ -13,6 +13,7 @@ export function MembersPage() {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<{ member: Member; action: 'deactivate' | 'link' } | null>(null)
   const [erase, setErase] = useState<{ member: Member; typed: string } | null>(null)
+  const [approveAs, setApproveAs] = useState<Record<string, Profile>>({})
 
   const canWrite = me ? can(me, 'ACCESS:WRITE:PROJECT') : false
   const profiles: Profile[] = me?.profile === 'PRINCIPAL_ADMIN' ? ['MEMBER', 'ACCOUNTANT', 'ADMIN'] : ['MEMBER', 'ACCOUNTANT']
@@ -62,13 +63,18 @@ export function MembersPage() {
     }
   }
 
+  const requests = members.filter((m) => m.pending)
+  const accounts = members.filter((m) => !m.pending)
+
   const link = created ? `${window.location.origin}/activation#token=${created.activation_token}` : ''
 
   return (
     <div className="stack">
       <div>
         <h1>Membres</h1>
-        <p className="muted">Chaque compte est créé ici, puis activé par son titulaire avec le lien transmis.</p>
+        <p className="muted">
+          Créez un compte ici (activé par son titulaire avec le lien transmis), ou acceptez une demande faite depuis la page d’inscription.
+        </p>
       </div>
 
       {error && (
@@ -193,6 +199,57 @@ export function MembersPage() {
         </form>
       )}
 
+      {canWrite && requests.length > 0 && (
+        <div className="card table-wrap">
+          <h2 className="table-title">Demandes d’inscription ({requests.length})</h2>
+          <p className="muted small table-note">
+            Vérifiez que vous connaissez la personne. Profil Membre : elle ne voit que ses propres données ; vous pourrez élargir ses droits
+            ensuite. Une demande refusée est effacée.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>E-mail</th>
+                <th>Profil accordé</th>
+                <th className="num">Décision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((m) => (
+                <tr key={m.user_id}>
+                  <td>{m.display_name}</td>
+                  <td>{m.email}</td>
+                  <td>
+                    <select
+                      aria-label={`Profil pour ${m.display_name}`}
+                      value={approveAs[m.user_id] ?? 'MEMBER'}
+                      onChange={(e) => setApproveAs({ ...approveAs, [m.user_id]: e.target.value as Profile })}
+                    >
+                      {profiles.map((p) => (
+                        <option key={p} value={p}>
+                          {PROFILE_LABELS[p]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="num">
+                    <span className="row-actions">
+                      <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => act(() => api.approveMember(m.user_id, approveAs[m.user_id] ?? 'MEMBER'))}>
+                        Accepter
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm danger-text" disabled={busy} onClick={() => act(() => api.rejectMember(m.user_id))}>
+                        Refuser
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="card table-wrap">
         <table>
           <thead>
@@ -205,7 +262,7 @@ export function MembersPage() {
             </tr>
           </thead>
           <tbody>
-            {members.map((m) => (
+            {accounts.map((m) => (
               <tr key={m.user_id}>
                 <td>{m.display_name}</td>
                 <td>{anonymous(m) ? <span className="muted">Supprimé</span> : m.email}</td>

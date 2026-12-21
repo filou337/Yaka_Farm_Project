@@ -21,6 +21,7 @@ export interface Member {
   profile: Profile
   active: boolean
   has_password: boolean
+  pending: boolean
 }
 
 export interface MemberCreated extends Member {
@@ -346,11 +347,17 @@ export const api = {
     request<Me>('POST', '/auth/login', { email, password, personal_device }),
   logout: () => request<void>('POST', '/auth/logout'),
   activate: (token: string, password: string) => request<void>('POST', '/auth/activate', { token, password }),
+  register: (email: string, display_name: string, password: string) =>
+    request<{ message: string }>('POST', '/auth/register', { email, display_name, password }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<void>('POST', '/auth/password', { current_password, new_password }),
   members: () => request<Member[]>('GET', '/members'),
   createMember: (email: string, display_name: string, profile: Profile) =>
     request<MemberCreated>('POST', '/members', { email, display_name, profile }),
   deactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/deactivate`),
   reactivateMember: (userId: string) => request<Member>('POST', `/members/${userId}/reactivate`),
+  approveMember: (userId: string, profile: Profile) => request<Member>('POST', `/members/${userId}/approve`, { profile }),
+  rejectMember: (userId: string) => request<void>('POST', `/members/${userId}/reject`),
   permissions: (userId: string) => request<Permissions>('GET', `/members/${userId}/permissions`),
   setPermissions: (userId: string, acl_version: number, grants: Grant[]) =>
     request<Permissions>('PUT', `/members/${userId}/permissions`, { acl_version, grants }),

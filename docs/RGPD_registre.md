@@ -16,11 +16,11 @@ Dernière mise à jour : 04/12/2026 (hébergement gratuit Render + Neon). Les ca
 |---|---|
 | Finalité | Suivre le financement, les achats, les ventes, les stocks et les caisses du projet, et rendre des comptes aux membres |
 | Base légale | Intérêt légitime des membres et exécution des engagements pris entre eux |
-| Personnes concernées | Environ 20 membres du projet (France et Afrique), comptable, administrateurs |
+| Personnes concernées | Environ 20 membres du projet (France et Afrique), comptable, administrateurs ; personnes qui demandent un compte depuis la page d'inscription |
 | Données | E-mail, nom affiché, profil et droits, empreinte du mot de passe ; opérations (montants, notes, auteur, payeur, valideur), stocks, caisses ; journal d'audit |
 | Destinataires | Membres du projet selon leurs droits ; hébergeur (sous-traitant technique) |
 | Transferts hors UE | Données hébergées dans l'UE (Francfort) chez des sociétés américaines (voir sous-traitants) ; consultation par des membres depuis l'Afrique, selon leurs droits |
-| Durée | Compte : durée de participation, puis désactivation et anonymisation. Opérations et audit : 10 ans. Sauvegardes : 4 copies hebdomadaires (environ un mois), plus l'historique court de Neon |
+| Durée | Demande d'inscription : jusqu'à la décision de l'administrateur, 30 jours au plus ; refusée ou sans réponse, elle est effacée (compte, nom, e-mail, et e-mail masqué dans le journal d'audit). Compte : durée de participation, puis désactivation et anonymisation. Opérations et audit : 10 ans. Sauvegardes : 4 copies hebdomadaires (environ un mois), plus l'historique court de Neon |
 | Sécurité | HTTPS, mots de passe hachés, droits contrôlés à chaque requête, verrouillage après 5 échecs, limitation par IP, base accessible seulement en connexion chiffrée avec mot de passe, sauvegardes hebdomadaires (voir `SECURITE.md` et `DEPLOIEMENT_GRATUIT.md`) |
 
 ## Traitement 2 · Sécurité des accès
@@ -29,7 +29,7 @@ Dernière mise à jour : 04/12/2026 (hébergement gratuit Render + Neon). Les ca
 |---|---|
 | Finalité | Bloquer les tentatives d'intrusion et garder la trace des connexions |
 | Base légale | Intérêt légitime (sécurité) |
-| Données | Adresse IP des tentatives de connexion et d'activation ; sessions (cookie, appareil personnel ou partagé) ; journaux techniques du serveur (IP, page demandée) |
+| Données | Adresse IP des tentatives de connexion, d'activation, d'inscription et de changement de mot de passe ; sessions (cookie, appareil personnel ou partagé) ; journaux techniques du serveur (IP, page demandée) |
 | Durée | IP des tentatives : 24 h (effacement automatique). Sessions : 12 h. Journaux du serveur : taille limitée à 2 × 5 Mo par service, puis écrasés |
 
 ## Données sur les appareils

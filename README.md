@@ -15,7 +15,7 @@ Application privée de gestion agricole pour suivre le **financement**, les **op
 
 ## Périmètre de la V1
 
-- Comptes privés créés par l'administrateur, droits configurables (lecture, saisie, validation, export, partage)
+- Comptes privés créés par l'administrateur ou demandés en ligne puis acceptés par lui, droits configurables (lecture, saisie, validation, export, partage)
 - Espace **Comptes et finances** pour le comptable
 - Achats et ventes **au comptant**
 - Investissements et apports personnels
@@ -108,6 +108,8 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp && node e
 ### Ce qui fonctionne déjà
 
 - Création des comptes par un administrateur, puis activation par lien (valable 72 h, à usage unique)
+- Demande de compte en ligne (`/inscription`), acceptée ou refusée par l'administrateur ; profil Membre par défaut (ses seules données)
+- Changement de mot de passe par chaque membre (autres appareils déconnectés)
 - Connexion par session sécurisée (cookie HttpOnly, protection CSRF, verrouillage après 5 échecs)
 - Droits par profil : refus par défaut, refus explicite prioritaire, contrôle à chaque requête
 - Journal d'audit des actions sensibles

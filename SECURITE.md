@@ -22,12 +22,14 @@
 | Injection de script (XSS) | React échappe tout l'affichage ; aucun HTML injecté à la main ; CSP `default-src 'self'` sans exception |
 | Injection SQL | Uniquement des requêtes paramétrées (SQLAlchemy) ; aucune requête construite à la main |
 | Accès aux données d'autrui | Refus par défaut ; droits vérifiés **à chaque requête** côté serveur ; filtrage par projet et par auteur ; une opération hors du périmètre répond « introuvable » |
-| Élévation de privilèges | Seul l'administrateur principal crée ou gère les administrateurs ; son compte est protégé ; le comptable ne gère pas les accès |
+| Élévation de privilèges | Seul l'administrateur principal crée, accepte comme administrateur ou gère les administrateurs ; son compte est protégé ; le comptable ne gère pas les accès |
 | Force brute | Verrouillage d'un compte après 5 échecs (15 min) **et** 20 tentatives par adresse IP sur 15 min (limite stockée en base, valable pour tous les processus) |
 | Énumération des comptes | Même message et même temps de réponse que l'e-mail existe ou non (hachage factice) |
 | Liens d'activation devinés | Jetons aléatoires de 256 bits, stockés hachés, à usage unique, valables 72 h, placés dans le fragment `#` (absents des journaux du serveur) |
 | Membre qui quitte le projet | **Désactivation** : sessions coupées immédiatement sur tous les appareils, données conservées |
 | Mot de passe oublié | **Nouveau lien d'activation** créé par un administrateur ; l'ancien mot de passe cesse de fonctionner |
+| Inscription ouverte (page `/inscription`) | Compte **inactif** tant qu'un administrateur ne l'a pas accepté ; profil Membre imposé (ses seules données) ; même réponse que l'e-mail existe ou non ; 20 demandes par IP sur 15 min et 50 demandes en attente au plus ; demande refusée ou de plus de 30 jours effacée |
+| Changement de mot de passe | Mot de passe actuel exigé (limité par IP, jeton CSRF), autres sessions coupées, journalisé |
 | Fichier Excel piégé | Taille limitée (5 Mo envoyés, 60 Mo décompressés) ; analyse XML protégée par `defusedxml` ; 5 000 lignes et 50 colonnes au maximum |
 | Montants aberrants | Plafond de 10¹² par montant ; message clair au lieu d'une erreur serveur ; dates futures refusées |
 | Fraude ou erreur difficile à retracer | Journal d'audit (qui, quand, avant / après) ; une opération validée est figée ; un mouvement de stock ne se supprime pas |

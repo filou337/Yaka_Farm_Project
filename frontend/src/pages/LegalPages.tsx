@@ -123,6 +123,7 @@ export function PrivacyPage() {
       <h2>Combien de temps</h2>
       <ul>
         <li>Compte : tant que vous participez au projet. Ensuite, il est désactivé puis supprimé ou anonymisé.</li>
+        <li>Demande d’inscription : jusqu’à la décision de l’administrateur, 30 jours au plus. Une demande refusée ou restée sans réponse est effacée.</li>
         <li>
           Opérations financières et journal d’audit : 10 ans, car ils forment
           l’historique des comptes du projet.

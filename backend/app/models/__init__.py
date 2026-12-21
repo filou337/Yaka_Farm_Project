@@ -76,6 +76,8 @@ class User(Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     activation_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     activation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Demande d'inscription en attente de validation par l'administrateur (vide une fois acceptée).
+    signup_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

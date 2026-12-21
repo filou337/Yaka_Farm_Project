@@ -53,7 +53,9 @@ export function LoginPage() {
         <form className="card form on-paper" onSubmit={submit} noValidate>
           <div>
             <h2>Connexion</h2>
-            <p className="muted small">Utilisez le compte créé par votre administrateur.</p>
+            <p className="muted small">
+              Pas encore de compte ? <Link to="/inscription">Demander un compte</Link>
+            </p>
           </div>
           <label className="field">
             Adresse e-mail

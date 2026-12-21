@@ -74,6 +74,9 @@ export function Layout() {
             <span className="muted">{PROFILE_LABELS[me.profile]}</span>
           </div>
           <ThemeToggle />
+          <NavLink to="/mot-de-passe" className="btn btn-ghost">
+            Mot de passe
+          </NavLink>
           <NavLink to="/confidentialite" className="btn btn-ghost">
             Confidentialité
           </NavLink>
@@ -107,6 +110,9 @@ export function Layout() {
             <span className={`badge ${online ? 'badge-ok' : 'badge-warn'}`}>{online ? 'Connecté' : 'Hors ligne'}</span>
           </div>
           <ThemeToggle className="mobile-only" />
+          <NavLink to="/mot-de-passe" className="btn btn-ghost mobile-only" aria-label="Mot de passe" title="Mot de passe">
+            <span aria-hidden="true">🔑</span>
+          </NavLink>
           <button type="button" className="btn btn-ghost mobile-only" onClick={onLogout}>
             Quitter
           </button>

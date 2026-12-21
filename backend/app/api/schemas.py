@@ -16,6 +16,21 @@ class ActivateIn(BaseModel):
     password: str = Field(max_length=200)
 
 
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=254)
+    display_name: str = Field(max_length=120)
+    password: str = Field(max_length=200)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(max_length=200)
+
+
+class ApproveIn(BaseModel):
+    profile: Profile = Profile.MEMBER
+
+
 class MeOut(BaseModel):
     user_id: uuid.UUID
     email: str
@@ -42,6 +57,7 @@ class MemberOut(BaseModel):
     profile: Profile
     active: bool
     has_password: bool = False  # réactivable directement (sinon : nouveau lien d'activation)
+    pending: bool = False  # demande d'inscription en attente de validation
 
 
 class MemberCreatedOut(MemberOut):

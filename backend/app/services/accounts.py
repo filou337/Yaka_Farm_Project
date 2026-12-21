@@ -1,9 +1,9 @@
-"""Comptes : création par un administrateur, activation par le titulaire, connexion, sessions."""
+"""Comptes : création par un administrateur ou demande d'inscription validée par lui, activation, connexion, sessions."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import security
@@ -97,6 +97,8 @@ def login(db: Session, *, email: str, password: str, personal_device: bool) -> O
     if user and user.locked_until and user.locked_until > _now():
         raise AccountError("locked", "Trop de tentatives. Réessayez dans quelques minutes.")
     ok = security.verify_password(user.password_hash if user else None, password)
+    if user and ok and user.signup_requested_at is not None:
+        raise AccountError("pending", "Votre demande d'inscription attend la validation de l'administrateur.")
     if not user or not ok or not user.active:
         if user:
             user.failed_logins += 1
@@ -142,6 +144,83 @@ def membership_for(db: Session, user_id) -> Membership | None:
     )
 
 
+# ---------------------------------------------------------------- inscription publique, validée par un administrateur
+
+SIGNUP_RETENTION_DAYS = 30  # demande sans réponse effacée ensuite (RGPD art. 5 : limitation de la conservation)
+MAX_PENDING_SIGNUPS = 50  # protège la base gratuite (0,5 Go) contre un remplissage par des robots
+
+
+def _redact_audit(db: Session, user_id) -> None:
+    for event in db.scalars(select(AuditEvent).where(AuditEvent.entity == "user", AuditEvent.entity_id == str(user_id))):
+        if isinstance(event.after, dict) and {"email", "display_name"} & set(event.after):
+            event.after = {**event.after, **{k: "[anonymisé]" for k in ("email", "display_name") if k in event.after}}
+
+
+def _delete_signup(db: Session, membership: Membership) -> None:
+    """Une demande refusée ou expirée ne laisse aucune donnée personnelle : compte, nom et e-mail effacés."""
+    user, participant = membership.user, membership.participant
+    _redact_audit(db, user.id)
+    # Ex. échec de connexion pendant l'attente : l'événement reste, sans lien vers le compte effacé.
+    db.execute(update(AuditEvent).where(AuditEvent.actor_id == user.id).values(actor_id=None))
+    db.delete(membership)
+    db.flush()
+    db.delete(participant)
+    db.delete(user)
+    db.flush()
+
+
+def purge_stale_signups(db: Session) -> None:
+    limit = _now() - timedelta(days=SIGNUP_RETENTION_DAYS)
+    stale = db.scalars(
+        select(Membership).join(User, Membership.user_id == User.id).where(User.signup_requested_at < limit)
+        .options(selectinload(Membership.user), selectinload(Membership.participant))
+    ).all()
+    for membership in stale:
+        _delete_signup(db, membership)
+
+
+def register(db: Session, *, email: str, display_name: str, password: str) -> None:
+    """Demande d'inscription publique : compte inactif, profil Utilisateur (ses seules données) une fois accepté.
+
+    Ne révèle jamais si l'adresse a déjà un compte : même réponse et même durée (hachage toujours calculé).
+    """
+    _check_password(password)
+    name = display_name.strip()
+    if not name or len(name) > 120:
+        raise AccountError("invalid_name", "Indiquez votre nom (120 caractères au plus).")
+    password_hash = security.hash_password(password)
+    project = db.scalar(select(Project))
+    if project is None:
+        raise AccountError("not_ready", "Les inscriptions ne sont pas encore ouvertes.")
+    purge_stale_signups(db)
+    if db.scalar(select(User).where(User.email == security.normalize_email(email))):
+        return
+    if db.scalar(select(func.count()).select_from(User).where(User.signup_requested_at.is_not(None))) >= MAX_PENDING_SIGNUPS:
+        raise AccountError("signups_full", "Trop de demandes sont en attente. Réessayez plus tard.")
+    created = create_member(db, project=project, email=email, display_name=name, profile=Profile.MEMBER, actor=None)
+    user = created.membership.user
+    user.password_hash = password_hash
+    user.activation_token_hash = None  # pas de lien d'activation : le mot de passe est choisi à l'inscription
+    user.activation_expires_at = None
+    user.signup_requested_at = _now()
+    audit.record(db, "member.signup_requested", project_id=project.id, entity="user", entity_id=user.id)
+
+
+def change_password(db: Session, session: UserSession, *, current: str, new: str) -> None:
+    """Le titulaire change son mot de passe ; ses autres sessions (autres appareils) sont coupées."""
+    user = db.get(User, session.user_id)
+    if not security.verify_password(user.password_hash, current):
+        audit.record(db, "password.change_failed", actor_id=user.id, entity="user", entity_id=user.id)
+        raise AccountError("bad_password", "Mot de passe actuel incorrect.")
+    _check_password(new)
+    user.password_hash = security.hash_password(new)
+    for other in db.scalars(select(UserSession).where(
+        UserSession.user_id == user.id, UserSession.revoked_at.is_(None), UserSession.id != session.id,
+    )):
+        other.revoked_at = _now()
+    audit.record(db, "password.changed", actor_id=user.id, entity="user", entity_id=user.id)
+
+
 def bootstrap(db: Session, *, project_name: str, email: str, display_name: str, password: str) -> Membership:
     """Crée le projet et l'administrateur principal. Refuse si un projet existe déjà."""
     if db.scalar(select(Project)):
@@ -157,8 +236,11 @@ def bootstrap(db: Session, *, project_name: str, email: str, display_name: str, 
 
 # ---------------------------------------------------------------- gestion des comptes par un administrateur
 
-def _target(db: Session, actor: Membership, user_id) -> Membership:
-    """Contrôles communs : même projet, pas soi-même, administrateur principal protégé."""
+def _target(db: Session, actor: Membership, user_id, *, signup: bool = False) -> Membership:
+    """Contrôles communs : même projet, pas soi-même, administrateur principal protégé.
+
+    Une demande d'inscription en attente ne se gère qu'avec accepter / refuser (signup=True), et inversement.
+    """
     target = db.scalar(
         select(Membership).where(Membership.user_id == user_id, Membership.project_id == actor.project_id)
         .options(selectinload(Membership.user), selectinload(Membership.participant))
@@ -171,7 +253,36 @@ def _target(db: Session, actor: Membership, user_id) -> Membership:
         raise AccountError("protected", "Le compte de l'administrateur principal est protégé.")
     if target.profile == Profile.ADMIN and actor.profile != Profile.PRINCIPAL_ADMIN:
         raise AccountError("forbidden_profile", "Seul l'administrateur principal gère les administrateurs.")
+    if signup and target.user.signup_requested_at is None:
+        raise AccountError("not_pending", "Ce compte n'est pas une demande d'inscription en attente.")
+    if not signup and target.user.signup_requested_at is not None:
+        raise AccountError("pending", "Acceptez ou refusez d'abord cette demande d'inscription.")
     return target
+
+
+def approve_signup(db: Session, actor: Membership, user_id, profile: Profile) -> Membership:
+    """Accepte une demande : le compte s'ouvre avec les droits par défaut du profil choisi (Utilisateur : ses seules données)."""
+    target = _target(db, actor, user_id, signup=True)
+    if profile == Profile.PRINCIPAL_ADMIN or (profile == Profile.ADMIN and actor.profile != Profile.PRINCIPAL_ADMIN):
+        raise AccountError("forbidden_profile", "Ce profil ne peut pas être attribué ici.")
+    target.profile = profile
+    target.grants.clear()
+    db.flush()
+    for grant in default_grants(profile):
+        grant.granted_by = actor.user_id
+        target.grants.append(grant)
+    target.acl_version += 1
+    target.user.active = True
+    target.user.signup_requested_at = None
+    audit.record(db, "member.signup_approved", project_id=actor.project_id, actor_id=actor.user_id, entity="user",
+                 entity_id=target.user_id, after={"profile": profile.value})
+    return target
+
+
+def reject_signup(db: Session, actor: Membership, user_id) -> None:
+    target = _target(db, actor, user_id, signup=True)
+    _delete_signup(db, target)
+    audit.record(db, "member.signup_rejected", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user_id)
 
 
 def _revoke_sessions(db: Session, user_id) -> None:
@@ -245,9 +356,7 @@ def anonymize(db: Session, actor: Membership, user_id) -> Membership:
     target.participant.external_ref = None
     target.grants.clear()
     target.acl_version += 1
-    for event in db.scalars(select(AuditEvent).where(AuditEvent.entity == "user", AuditEvent.entity_id == str(user.id))):
-        if isinstance(event.after, dict) and {"email", "display_name"} & set(event.after):
-            event.after = {**event.after, **{k: "[anonymisé]" for k in ("email", "display_name") if k in event.after}}
+    _redact_audit(db, user.id)
     audit.record(db, "member.anonymized", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=user.id)
     return target
 

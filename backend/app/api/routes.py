@@ -6,7 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, Context, current_context, require
-from app.api.schemas import ActivateIn, GrantIO, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut, PermissionsIn, PermissionsOut
+from app.api.schemas import (
+    ActivateIn, ApproveIn, GrantIO, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut, PasswordChangeIn, PermissionsIn,
+    PermissionsOut, RegisterIn,
+)
 from app.core.config import settings
 from app.db import get_db
 from app.models import Action, Membership, Module, Profile, Project
@@ -55,7 +58,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     try:
         opened = accounts.login(db, email=body.email, password=body.password, personal_device=body.personal_device)
     except accounts.AccountError as err:
-        _fail(db, err, 423 if err.code == "locked" else 401)
+        _fail(db, err, 423 if err.code == "locked" else 403 if err.code == "pending" else 401)
     db.commit()
     max_age = settings.session_hours * 3600
     response.set_cookie(SESSION_COOKIE, opened.token, max_age=max_age, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/api")
@@ -82,6 +85,30 @@ def activate(body: ActivateIn, request: Request, db: Session = Depends(get_db)) 
     db.commit()
 
 
+SIGNUP_SENT = {"message": "Demande envoyée. Vous pourrez vous connecter dès que l'administrateur l'aura acceptée."}
+
+
+@router.post("/auth/register", status_code=202)
+def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    _limit(db, request, "register")
+    try:
+        accounts.register(db, email=body.email, display_name=body.display_name, password=body.password)
+    except accounts.AccountError as err:
+        _fail(db, err, 503 if err.code in ("not_ready", "signups_full") else 400)
+    db.commit()
+    return SIGNUP_SENT  # identique que l'adresse ait déjà un compte ou non
+
+
+@router.post("/auth/password", status_code=204)
+def change_password(body: PasswordChangeIn, request: Request, ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -> None:
+    _limit(db, request, "password")  # une session volée ne doit pas servir à essayer des mots de passe
+    try:
+        accounts.change_password(db, ctx.session, current=body.current_password, new=body.new_password)
+    except accounts.AccountError as err:
+        _fail(db, err)
+    db.commit()
+
+
 @router.get("/auth/me")
 def me(ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -> MeOut:
     return _me(db, ctx.membership, ctx.session.personal_device)
@@ -90,12 +117,14 @@ def me(ctx: Context = Depends(current_context), db: Session = Depends(get_db)) -
 def _member_out(m: Membership) -> MemberOut:
     return MemberOut(
         user_id=m.user_id, email=m.user.email, display_name=m.participant.display_name, profile=m.profile,
-        active=m.user.active, has_password=m.user.password_hash is not None,
+        active=m.user.active, has_password=m.user.password_hash is not None, pending=m.user.signup_requested_at is not None,
     )
 
 
 @router.get("/members")
 def list_members(ctx: Context = Depends(require(Module.ACCESS, Action.READ)), db: Session = Depends(get_db)) -> list[MemberOut]:
+    accounts.purge_stale_signups(db)  # aussi ici : le délai de 30 jours tient même sans nouvelle inscription
+    db.commit()
     rows = db.scalars(
         select(Membership)
         .where(Membership.project_id == ctx.membership.project_id)
@@ -149,6 +178,16 @@ def reactivate_member(user_id: uuid.UUID, ctx: Context = Depends(require(Module.
 def member_activation_link(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberCreatedOut:
     target, token = _manage(db, accounts.new_activation_link, ctx.membership, user_id)
     return MemberCreatedOut(**_member_out(target).model_dump(), activation_token=token)
+
+
+@router.post("/members/{user_id}/approve")
+def approve_member(user_id: uuid.UUID, body: ApproveIn, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> MemberOut:
+    return _member_out(_manage(db, accounts.approve_signup, ctx.membership, user_id, body.profile))
+
+
+@router.post("/members/{user_id}/reject", status_code=204)
+def reject_member(user_id: uuid.UUID, ctx: Context = Depends(require(Module.ACCESS, Action.WRITE)), db: Session = Depends(get_db)) -> None:
+    _manage(db, accounts.reject_signup, ctx.membership, user_id)
 
 
 class AnonymizeIn(BaseModel):

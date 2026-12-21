@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { Layout } from './components/Layout'
+import { PasswordPage, SignupPage } from './pages/AccountPages'
 import { ActivatePage } from './pages/ActivatePage'
 import { CampaignsPage } from './pages/CampaignsPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/" element={<WelcomePage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/activation" element={<ActivatePage />} />
+        <Route path="/inscription" element={<SignupPage />} />
         {legal}
         <Route path="*" element={<Navigate to="/connexion" replace />} />
       </Routes>
@@ -52,6 +54,7 @@ export default function App() {
         <Route path="/operations/locale/:id" element={<OperationFormPage key="local" local />} />
         <Route path="/operations/:id/modifier" element={<OperationFormPage key="edit" />} />
         <Route path="/parametres" element={<SettingsPage />} />
+        <Route path="/mot-de-passe" element={<PasswordPage />} />
         <Route path="/stocks" element={<StocksPage />} />
         <Route path="/campagnes" element={<CampaignsPage />} />
         <Route path="/finances" element={<FinancesPage />} />
