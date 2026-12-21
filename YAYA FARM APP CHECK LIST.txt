@@ -49,15 +49,18 @@ Le serveur loué, le domaine et le Play Store (§2, §5-7) attendent l'accord de
 [x] Sauvegarde hebdomadaire chiffrée (GitHub Actions, 30 jours) + procédure de restauration
 [x] Pages légales et registre RGPD à jour pour Render et Neon
 [x] Base Neon créée (Postgres 18, Francfort, SSL obligatoire), tables créées (migrations à jour) — 21/12/2026
-[ ] Créer le service Render depuis le Blueprint et coller l'adresse Neon (YAKA_DATABASE_URL)
-[ ] Vérifier https://<adresse>.onrender.com/api/health -> {"status":"ok"}
+[x] Service Render créé, adresse Neon collée (YAKA_DATABASE_URL) — en ligne : https://yaka-farm.onrender.com
+[x] https://yaka-farm.onrender.com/api/health -> {"status":"ok"} — 21/12/2026
+[x] Inscription en ligne validée par l'admin, code admin principal, changement de mot de passe, mot de passe oublié
+    par e-mail, bouton « Créer un compte » sur l'accueil, partage par QR code (Paramètres) — 21/12/2026
 [ ] E-mails « mot de passe oublié » : compte Brevo, YAKA_BREVO_API_KEY et YAKA_MAIL_FROM dans Render, test d'envoi réel
 [ ] Créer le compte de Jordan : YAKA_ADMIN_CODE dans Render puis /inscription avec le code (Jordan et moi), puis retirer le code de Render
 [ ] Secrets GitHub NEON_DATABASE_URL et BACKUP_PASSPHRASE, puis lancer une 1re sauvegarde à la main
 [ ] Ping toutes les 10 min (cron-job.org ou UptimeRobot) pour éviter la mise en veille
-[ ] Jordan crée les comptes des ~6 autres pilotes (écran Membres) et leur envoie leur lien d'activation
+[ ] Les ~6 autres pilotes demandent leur compte (/inscription ou QR code des Paramètres), Jordan ou moi les acceptons (écran Membres)
 [ ] Chaque pilote installe l'appli (Android : Chrome > Installer ; iPhone : Safari > Sur l'écran d'accueil)
-[ ] Compléter les cases [À COMPLÉTER] des pages légales (éditeur, responsable) avant d'inviter les pilotes
+[ ] Compléter les cases [À COMPLÉTER] avant d'inviter les pilotes (frontend/src/pages/LegalPages.tsx + docs/RGPD_registre.md) :
+    adresse postale (x2), e-mail de contact, nom du directeur de la publication, adresse postale et téléphone de Render
 [ ] Recueillir les retours des pilotes (1 à 2 semaines), puis décider du passage au serveur loué
 
 ==================================================================================================================================================
