@@ -4,7 +4,7 @@ import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import security
@@ -147,7 +147,21 @@ def login(db: Session, *, email: str, password: str, personal_device: bool) -> O
     )
     db.add(session)
     audit.record(db, "login.succeeded", actor_id=user.id, entity="user", entity_id=user.id)
+    purge_connection_logs(db)
     return OpenedSession(token=token, csrf=csrf, session=session)
+
+
+# Journal des connexions : sécurité seulement (jamais affiché dans l'appli), gardé 12 mois (recommandation CNIL : 6 mois à 1 an).
+CONNECTION_EVENTS = ("login.succeeded", "login.failed", "logout", "password.change_failed", "password.reset_requested")
+CONNECTION_LOG_DAYS = 365
+
+
+def purge_connection_logs(db: Session) -> None:
+    now = _now()
+    db.execute(delete(AuditEvent).where(
+        AuditEvent.action.in_(CONNECTION_EVENTS), AuditEvent.created_at < now - timedelta(days=CONNECTION_LOG_DAYS)
+    ))
+    db.execute(delete(UserSession).where(UserSession.expires_at < now - timedelta(days=1)))  # sessions finies : inutiles
 
 
 def session_from_token(db: Session, token: str) -> UserSession | None:

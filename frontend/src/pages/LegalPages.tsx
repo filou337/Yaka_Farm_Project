@@ -82,7 +82,9 @@ export function PrivacyPage() {
         <li>
           <strong>Les données de connexion :</strong> une session (cookie strictement nécessaire, valable 12 heures). L’adresse IP
           est enregistrée lors des tentatives de connexion et d’activation, pour bloquer les tentatives d’intrusion. Elle est
-          effacée au bout de 24 heures. Le serveur garde aussi un journal technique des requêtes (adresse IP, page demandée) pour
+          effacée au bout de 24 heures. Les connexions, déconnexions et échecs (date et heure, sans adresse IP) sont notés
+          pour la sécurité : ils ne sont affichés à personne dans l’appli, ni aux autres membres ni à l’administrateur, et ne servent
+          pas à suivre votre activité. Le serveur garde aussi un journal technique des requêtes (adresse IP, page demandée) pour
           la sécurité. Sa taille est limitée et les anciennes lignes sont effacées automatiquement.
         </li>
         <li>
@@ -132,7 +134,7 @@ export function PrivacyPage() {
           Opérations financières et journal d’audit : 10 ans, car ils forment
           l’historique des comptes du projet.
         </li>
-        <li>Adresses IP des tentatives de connexion : 24 heures. Sessions : 12 heures.</li>
+        <li>Adresses IP des tentatives de connexion : 24 heures. Sessions : 12 heures. Journal des connexions : 12 mois.</li>
         <li>Sauvegardes : les 4 dernières copies hebdomadaires (environ un mois), puis effacement.</li>
       </ul>
 

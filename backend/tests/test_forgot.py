@@ -68,3 +68,23 @@ def test_deactivated_or_pending_account_gets_no_link(admin, monkeypatch):
     make_client().post("/api/auth/register", json={"email": "p@exemple.fr", "display_name": "P", "password": NEW})
     forgot("p@exemple.fr")
     assert len(sent) == 1
+
+
+def test_connection_logs_purged_after_12_months():
+    from datetime import timedelta
+    from sqlalchemy import select, update
+    from app.db import SessionLocal
+    from app.models import AuditEvent, UserSession
+    from app.services import accounts
+    login(make_client(), ADMIN_EMAIL, ADMIN_PASSWORD)
+    with SessionLocal() as db:
+        old = accounts._now() - timedelta(days=400)
+        db.execute(update(AuditEvent).values(created_at=old))
+        db.execute(update(UserSession).values(expires_at=old))
+        db.commit()
+    login(make_client(), ADMIN_EMAIL, ADMIN_PASSWORD)
+    with SessionLocal() as db:
+        actions = db.scalars(select(AuditEvent.action)).all()
+        assert actions.count("login.succeeded") == 1  # seule la connexion du jour reste
+        assert "user.activated" in actions  # le reste du journal d'audit est gardé (10 ans)
+        assert len(db.scalars(select(UserSession)).all()) == 1

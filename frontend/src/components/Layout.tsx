@@ -107,7 +107,6 @@ export function Layout() {
                     : `${sync.pending} en attente`}
               </button>
             )}
-            <span className={`badge ${online ? 'badge-ok' : 'badge-warn'}`}>{online ? 'Connecté' : 'Hors ligne'}</span>
           </div>
           <ThemeToggle className="mobile-only" />
           <NavLink to="/mot-de-passe" className="btn btn-ghost mobile-only" aria-label="Mot de passe" title="Mot de passe">

@@ -35,6 +35,7 @@
 | Fichier Excel piégé | Taille limitée (5 Mo envoyés, 60 Mo décompressés) ; analyse XML protégée par `defusedxml` ; 5 000 lignes et 50 colonnes au maximum |
 | Montants aberrants | Plafond de 10¹² par montant ; message clair au lieu d'une erreur serveur ; dates futures refusées |
 | Fraude ou erreur difficile à retracer | Journal d'audit (qui, quand, avant / après) ; une opération validée est figée ; un mouvement de stock ne se supprime pas |
+| Journal des connexions | Connexions, déconnexions, échecs et demandes de mot de passe notés dans le journal d'audit (sans IP) ; lisibles seulement en base, jamais affichés dans l'appli (pas d'indicateur « en ligne ») ; effacés après 12 mois, sessions finies effacées après 1 jour (purge à chaque connexion) |
 | Concurrence (double vente du même stock) | Verrous PostgreSQL toujours pris dans le même ordre ; testé avec deux validations simultanées |
 | Interception réseau | HTTPS obligatoire (Let's Encrypt), HSTS ; HTTP redirigé vers HTTPS |
 | Fuite d'informations | Documentation de l'API masquée en production ; erreurs génériques (500 sans détail) ; en-tête `Server` retiré |

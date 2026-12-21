@@ -136,7 +136,7 @@ class UserSession(Base):
 
 
 class AuditEvent(Base):
-    """Historique append-only : l'application n'écrit jamais d'UPDATE ni de DELETE ici."""
+    """Historique append-only : pas d'UPDATE ni de DELETE, sauf effacement RGPD et purge des connexions après 12 mois."""
 
     __tablename__ = "audit_events"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
