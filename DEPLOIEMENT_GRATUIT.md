@@ -20,7 +20,7 @@ Les justificatifs (photos, PDF) sont rangés **dans la base**, car le disque de 
 ## 1. Créer la base sur Neon (5 min)
 
 1. Aller sur **neon.tech** → *Sign up* (le plus simple : « Continue with GitHub »).
-2. Créer un projet : nom `yaka-farm`, Postgres **17**, région **AWS Europe (Frankfurt)**.
+2. Créer un projet : nom `yaka-farm`, Postgres **18** (les copies et restaurations ci-dessous utilisent les outils 18 : un `pg_dump` plus ancien refuse un serveur plus récent), région **AWS Europe (Frankfurt)**.
 3. Sur la page du projet, bouton **Connect** : copier la *connection string*. Elle ressemble à
    `postgresql://neondb_owner:xxxx@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`
 4. **Garder cette adresse secrète** : elle contient le mot de passe de la base. Ne jamais la mettre sur GitHub.
@@ -89,13 +89,13 @@ Restaurer une copie : la télécharger depuis l'onglet Actions (fichier `.zip`),
 ```bash
 unzip sauvegarde-yaka.zip
 gpg -d -o yaka.dump yaka_AAAA-MM-JJ.dump.gpg        # demande la phrase secrète
-docker run --rm -v "$PWD:/b" postgres:17-alpine pg_restore --clean --if-exists --no-owner -d 'postgresql://…adresse Neon…' /b/yaka.dump
+docker run --rm -v "$PWD:/b" postgres:18-alpine pg_restore --clean --if-exists --no-owner -d 'postgresql://…adresse Neon…' /b/yaka.dump
 ```
 
 Copie manuelle à tout moment, depuis le PC :
 
 ```bash
-docker run --rm -v "$PWD/backups:/b" postgres:17-alpine pg_dump -Fc -f /b/yaka_$(date +%F).dump 'postgresql://…adresse Neon…'
+docker run --rm -v "$PWD/backups:/b" postgres:18-alpine pg_dump -Fc -f /b/yaka_$(date +%F).dump 'postgresql://…adresse Neon…'
 ```
 
 Remarque : GitHub met en pause les tâches planifiées d'un dépôt sans aucun `git push` pendant 60 jours (il prévient par e-mail ; un clic sur « Enable workflow » suffit).

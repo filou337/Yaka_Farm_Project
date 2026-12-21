@@ -26,7 +26,7 @@ jobs:
           fi
           mkdir -p out
           stamp=$(date -u +%F)
-          docker run --rm -e DB_URL -v "$PWD/out:/b" postgres:17-alpine \
+          docker run --rm -e DB_URL -v "$PWD/out:/b" postgres:18-alpine \
             sh -c 'pg_dump -Fc -f /b/yaka.dump "$DB_URL"'
           size=$(du -h out/yaka.dump | cut -f1)
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \

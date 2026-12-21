@@ -48,7 +48,7 @@ Le serveur loué, le domaine et le Play Store (§2, §5-7) attendent l'accord de
 [x] render.yaml (offre Free, Francfort, redéploiement à chaque push sur main)
 [x] Sauvegarde hebdomadaire chiffrée (GitHub Actions, 30 jours) + procédure de restauration
 [x] Pages légales et registre RGPD à jour pour Render et Neon
-[ ] Créer la base Neon (Postgres 17, Francfort) et garder l'adresse secrète
+[x] Base Neon créée (Postgres 18, Francfort, SSL obligatoire), tables créées (migrations à jour) — 21/12/2026
 [ ] Créer le service Render depuis le Blueprint et coller l'adresse Neon (YAKA_DATABASE_URL)
 [ ] Vérifier https://<adresse>.onrender.com/api/health -> {"status":"ok"}
 [ ] Créer le compte de Jordan depuis le PC (app.cli bootstrap)
