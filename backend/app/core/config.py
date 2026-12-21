@@ -15,7 +15,10 @@ class Settings(BaseSettings):
     lockout_minutes: int = 15
     ip_max_attempts: int = 20  # tentatives de connexion / activation par IP…
     ip_window_minutes: int = 15  # …sur cette fenêtre glissante
-    offline_days: int = 7  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
+    offline_days: int = 7
+    # Code secret (Render) : une inscription qui le donne crée un administrateur principal (le premier crée aussi le projet).
+    # À retirer de Render une fois Jordan et le développeur inscrits. Vide ou moins de 12 caractères : désactivé.
+    admin_code: str = ""  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
 
     # Dossier de l'interface construite (frontend/dist) quand l'API la sert elle-même (Render). Vide : Caddy la sert.
     static_dir: str = ""

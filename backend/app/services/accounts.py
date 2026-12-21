@@ -1,5 +1,6 @@
 """Comptes : création par un administrateur ou demande d'inscription validée par lui, activation, connexion, sessions."""
 
+import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -179,10 +180,12 @@ def purge_stale_signups(db: Session) -> None:
         _delete_signup(db, membership)
 
 
-def register(db: Session, *, email: str, display_name: str, password: str) -> None:
+def register(db: Session, *, email: str, display_name: str, password: str, admin_code: str = "") -> bool:
     """Demande d'inscription publique : compte inactif, profil Utilisateur (ses seules données) une fois accepté.
 
     Ne révèle jamais si l'adresse a déjà un compte : même réponse et même durée (hachage toujours calculé).
+    Avec le code administrateur (settings.admin_code), le compte est créé tout de suite en administrateur principal : renvoie True.
+    shortcut: le code marche tant qu'il est dans Render ; le retirer une fois Jordan et le développeur inscrits.
     """
     _check_password(password)
     name = display_name.strip()
@@ -190,11 +193,28 @@ def register(db: Session, *, email: str, display_name: str, password: str) -> No
         raise AccountError("invalid_name", "Indiquez votre nom (120 caractères au plus).")
     password_hash = security.hash_password(password)
     project = db.scalar(select(Project))
+    if admin_code:
+        expected = settings.admin_code
+        if len(expected) < 12 or not hmac.compare_digest(admin_code.encode(), expected.encode()):
+            raise AccountError("bad_admin_code", "Code administrateur incorrect.")
+        if project is None:
+            m = bootstrap(db, project_name="Yaka Farm", email=email, display_name=name, password=password)
+        elif db.scalar(select(User).where(User.email == security.normalize_email(email))):
+            return False  # compte existant jamais repris, même avec le code
+        else:
+            m = create_member(db, project=project, email=email, display_name=name, profile=Profile.PRINCIPAL_ADMIN, actor=None).membership
+            u = m.user
+            u.password_hash = password_hash
+            u.active = True
+            u.activation_token_hash = None
+            u.activation_expires_at = None
+        audit.record(db, "member.principal_admin_by_code", project_id=m.project_id, actor_id=m.user_id, entity="user", entity_id=m.user_id)
+        return True
     if project is None:
         raise AccountError("not_ready", "Les inscriptions ne sont pas encore ouvertes.")
     purge_stale_signups(db)
     if db.scalar(select(User).where(User.email == security.normalize_email(email))):
-        return
+        return False
     if db.scalar(select(func.count()).select_from(User).where(User.signup_requested_at.is_not(None))) >= MAX_PENDING_SIGNUPS:
         raise AccountError("signups_full", "Trop de demandes sont en attente. Réessayez plus tard.")
     created = create_member(db, project=project, email=email, display_name=name, profile=Profile.MEMBER, actor=None)
@@ -204,6 +224,7 @@ def register(db: Session, *, email: str, display_name: str, password: str) -> No
     user.activation_expires_at = None
     user.signup_requested_at = _now()
     audit.record(db, "member.signup_requested", project_id=project.id, entity="user", entity_id=user.id)
+    return False
 
 
 def change_password(db: Session, session: UserSession, *, current: str, new: str) -> None:

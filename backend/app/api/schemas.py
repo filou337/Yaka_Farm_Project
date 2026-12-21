@@ -20,6 +20,7 @@ class RegisterIn(BaseModel):
     email: str = Field(max_length=254)
     display_name: str = Field(max_length=120)
     password: str = Field(max_length=200)
+    admin_code: str = Field(default="", max_length=200)
 
 
 class PasswordChangeIn(BaseModel):

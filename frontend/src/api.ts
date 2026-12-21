@@ -347,8 +347,8 @@ export const api = {
     request<Me>('POST', '/auth/login', { email, password, personal_device }),
   logout: () => request<void>('POST', '/auth/logout'),
   activate: (token: string, password: string) => request<void>('POST', '/auth/activate', { token, password }),
-  register: (email: string, display_name: string, password: string) =>
-    request<{ message: string }>('POST', '/auth/register', { email, display_name, password }),
+  register: (email: string, display_name: string, password: string, admin_code = '') =>
+    request<{ message: string; admin?: boolean }>('POST', '/auth/register', { email, display_name, password, admin_code }),
   changePassword: (current_password: string, new_password: string) =>
     request<void>('POST', '/auth/password', { current_password, new_password }),
   members: () => request<Member[]>('GET', '/members'),

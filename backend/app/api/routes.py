@@ -92,10 +92,12 @@ SIGNUP_SENT = {"message": "Demande envoyée. Vous pourrez vous connecter dès qu
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)) -> dict:
     _limit(db, request, "register")
     try:
-        accounts.register(db, email=body.email, display_name=body.display_name, password=body.password)
+        admin = accounts.register(db, email=body.email, display_name=body.display_name, password=body.password, admin_code=body.admin_code)
     except accounts.AccountError as err:
         _fail(db, err, 503 if err.code in ("not_ready", "signups_full") else 400)
     db.commit()
+    if admin:
+        return {"message": "Compte administrateur principal créé. Vous pouvez vous connecter.", "admin": True}
     return SIGNUP_SENT  # identique que l'adresse ait déjà un compte ou non
 
 

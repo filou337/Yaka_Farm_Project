@@ -33,14 +33,14 @@ function ErrorLine({ error }: { error: string }) {
 }
 
 export function SignupPage() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
-  const [sent, setSent] = useState('')
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', code: '' })
+  const [sent, setSent] = useState<{ message: string; admin?: boolean } | null>(null)
   const { error, setError, busy, run } = useSubmit()
 
   function submit(e: FormEvent) {
     e.preventDefault()
     if (form.password !== form.confirm) return setError('Les deux mots de passe ne correspondent pas.')
-    void run(async () => setSent((await api.register(form.email, form.name, form.password)).message))
+    void run(async () => setSent(await api.register(form.email, form.name, form.password, form.code.trim())))
   }
 
   return (
@@ -57,8 +57,8 @@ export function SignupPage() {
       <div className="auth-single">
         {sent ? (
           <div className="card form" role="status">
-            <h2>Demande envoyée</h2>
-            <p className="muted">{sent}</p>
+            <h2>{sent.admin ? 'Compte administrateur créé' : 'Demande envoyée'}</h2>
+            <p className="muted">{sent.message}</p>
             <Link to="/connexion" className="btn btn-primary">
               Aller à la connexion
             </Link>
@@ -95,6 +95,13 @@ export function SignupPage() {
               Confirmer le mot de passe
               <input type="password" required autoComplete="new-password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
             </label>
+            <details>
+              <summary className="muted small">J’ai un code administrateur</summary>
+              <label className="field">
+                Code administrateur
+                <input type="password" autoComplete="off" maxLength={200} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              </label>
+            </details>
             <ErrorLine error={error} />
             <button type="submit" className="btn btn-primary" disabled={busy || !form.name || !form.email || form.password.length < MIN_LENGTH}>
               {busy ? 'Envoi…' : 'Envoyer la demande'}

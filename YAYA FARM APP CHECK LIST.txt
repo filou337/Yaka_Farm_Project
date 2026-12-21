@@ -51,7 +51,7 @@ Le serveur loué, le domaine et le Play Store (§2, §5-7) attendent l'accord de
 [x] Base Neon créée (Postgres 18, Francfort, SSL obligatoire), tables créées (migrations à jour) — 21/12/2026
 [ ] Créer le service Render depuis le Blueprint et coller l'adresse Neon (YAKA_DATABASE_URL)
 [ ] Vérifier https://<adresse>.onrender.com/api/health -> {"status":"ok"}
-[ ] Créer le compte de Jordan depuis le PC (app.cli bootstrap)
+[ ] Créer le compte de Jordan : YAKA_ADMIN_CODE dans Render puis /inscription avec le code (Jordan et moi), puis retirer le code de Render
 [ ] Secrets GitHub NEON_DATABASE_URL et BACKUP_PASSPHRASE, puis lancer une 1re sauvegarde à la main
 [ ] Ping toutes les 10 min (cron-job.org ou UptimeRobot) pour éviter la mise en veille
 [ ] Jordan crée les comptes des ~6 autres pilotes (écran Membres) et leur envoie leur lien d'activation

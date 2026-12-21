@@ -37,16 +37,22 @@ Les justificatifs (photos, PDF) sont rangés **dans la base**, car le disque de 
 
 Si le nom `yaka-farm` est déjà pris, Render ajoute un suffixe (`yaka-farm-xxxx.onrender.com`). C'est sans importance.
 
-## 3. Créer le compte de Jordan (une seule fois, depuis le PC)
+## 3. Créer le compte de Jordan (une seule fois)
 
-L'offre gratuite de Render ne donne pas de terminal. On crée donc le premier compte **depuis le PC**, directement dans la base Neon :
+**Le plus simple : par la page d'inscription, avec un code administrateur.**
+
+1. Dans Render → service `yaka-farm` → **Environment**, ajouter `YAKA_ADMIN_CODE` = un code long et secret (au moins 12 caractères, par exemple 4 mots au hasard). Enregistrer : Render redémarre.
+2. Jordan ouvre `/inscription`, remplit le formulaire, déplie « J'ai un code administrateur » et colle le code. Son compte d'administrateur principal est créé tout de suite. Le développeur principal fait de même : il obtient les mêmes droits.
+3. **Une fois les deux comptes créés, supprimer `YAKA_ADMIN_CODE` de Render** : tant qu'il y est, toute personne qui le connaît peut devenir administrateur principal.
+
+Autre possibilité, depuis le PC, directement dans la base Neon :
 
 ```bash
 cd backend
-YAKA_DATABASE_URL='postgresql://…adresse Neon…' .venv/bin/python -m app.cli bootstrap --email jordan@... --name "Jordan"
+YAKA_DATABASE_URL="$(cat ~/.yaka-neon)" .venv/bin/python -m app.cli bootstrap --email jordan@... --name "Jordan"
 ```
 
-Le mot de passe est demandé deux fois, sans s'afficher. Jordan se connecte ensuite sur l'adresse Render, puis crée les autres membres depuis l'écran **Membres**, comme en local.
+Jordan accepte ensuite les demandes d'inscription ou crée les autres membres depuis l'écran **Membres**.
 
 ## 4. Garder l'appli éveillée (recommandé, gratuit)
 

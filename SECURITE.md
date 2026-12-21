@@ -29,6 +29,7 @@
 | Membre qui quitte le projet | **Désactivation** : sessions coupées immédiatement sur tous les appareils, données conservées |
 | Mot de passe oublié | **Nouveau lien d'activation** créé par un administrateur ; l'ancien mot de passe cesse de fonctionner |
 | Inscription ouverte (page `/inscription`) | Compte **inactif** tant qu'un administrateur ne l'a pas accepté ; profil Membre imposé (ses seules données) ; même réponse que l'e-mail existe ou non ; 20 demandes par IP sur 15 min et 50 demandes en attente au plus ; demande refusée ou de plus de 30 jours effacée |
+| Code administrateur (`YAKA_ADMIN_CODE`) | Toute inscription qui le donne devient administrateur principal (Jordan et le développeur principal) : à retirer de Render juste après ; un compte existant n'est jamais repris ; les administrateurs principaux ne peuvent pas se désactiver entre eux ; 12 caractères minimum sinon désactivé ; comparaison à temps constant ; limité à 20 essais par IP sur 15 min ; tracé dans le journal |
 | Changement de mot de passe | Mot de passe actuel exigé (limité par IP, jeton CSRF), autres sessions coupées, journalisé |
 | Fichier Excel piégé | Taille limitée (5 Mo envoyés, 60 Mo décompressés) ; analyse XML protégée par `defusedxml` ; 5 000 lignes et 50 colonnes au maximum |
 | Montants aberrants | Plafond de 10¹² par montant ; message clair au lieu d'une erreur serveur ; dates futures refusées |

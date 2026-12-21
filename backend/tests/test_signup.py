@@ -144,3 +144,54 @@ def test_change_password_requires_session_and_csrf(admin):
     assert make_client().post("/api/auth/password", json=body).status_code == 401
     del admin.headers["X-CSRF-Token"]
     assert admin.post("/api/auth/password", json=body).status_code == 403
+
+
+CODE = "code-admin-tres-secret"
+
+
+def _empty_db():
+    from app.db import Base, engine
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+
+
+def test_admin_code_creates_principal_admin_once(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "admin_code", CODE)
+    _empty_db()
+    body = {"email": "jordan@ferme.fr", "display_name": "Jordan", "password": PASSWORD}
+    assert make_client().post("/api/auth/register", json=body).json()["detail"]["code"] == "not_ready"
+    r = make_client().post("/api/auth/register", json={**body, "admin_code": "mauvais"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "bad_admin_code"
+
+    r = make_client().post("/api/auth/register", json={**body, "admin_code": CODE})
+    assert r.status_code == 202 and r.json()["admin"] is True
+    c = make_client()
+    assert login(c, "jordan@ferme.fr", PASSWORD).status_code == 200
+    assert c.get("/api/auth/me").json()["profile"] == "PRINCIPAL_ADMIN"
+
+    # Projet créé : le code donne un second administrateur principal (le développeur), actif tout de suite.
+    r = make_client().post("/api/auth/register", json={"email": "dev@ferme.fr", "display_name": "Dev", "password": PASSWORD, "admin_code": CODE})
+    assert r.status_code == 202 and r.json()["admin"] is True
+    d = make_client()
+    assert login(d, "dev@ferme.fr", PASSWORD).status_code == 200
+    assert d.get("/api/auth/me").json()["profile"] == "PRINCIPAL_ADMIN"
+    # Les deux se protègent l'un l'autre.
+    jordan_id = next(m for m in d.get("/api/members").json() if m["email"] == "jordan@ferme.fr")["user_id"]
+    assert d.post(f"/api/members/{jordan_id}/deactivate").status_code in (403, 409)
+    # Un compte existant n'est jamais repris avec le code ; sans code, demande normale en attente.
+    r = make_client().post("/api/auth/register", json={**body, "password": "autre-mot-de-passe", "admin_code": CODE})
+    assert r.status_code == 202 and "admin" not in r.json()
+    assert login(make_client(), "jordan@ferme.fr", PASSWORD).status_code == 200
+    make_client().post("/api/auth/register", json={"email": "z@ferme.fr", "display_name": "Z", "password": PASSWORD})
+    assert login(make_client(), "z@ferme.fr", PASSWORD).json()["detail"]["code"] == "pending"
+
+
+def test_short_or_unset_admin_code_is_disabled(monkeypatch):
+    from app.core.config import settings
+    _empty_db()
+    body = {"email": "j@ferme.fr", "display_name": "J", "password": PASSWORD, "admin_code": ""}
+    assert make_client().post("/api/auth/register", json=body).status_code == 503
+    monkeypatch.setattr(settings, "admin_code", "court")
+    r = make_client().post("/api/auth/register", json={**body, "admin_code": "court"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "bad_admin_code"
