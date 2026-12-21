@@ -488,7 +488,10 @@ body::before {
 .badge-sprout::before { display: none; }
 .sprout { transform-origin: 50% 100%; animation: sprout-sway 3s ease-in-out infinite; }
 @keyframes sprout-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-@media (prefers-reduced-motion: reduce) { .sprout { animation: none; } }
+/* Compte tout juste activé : la pousse sort de terre une fois, puis ondule */
+.sprout.germinate { animation: sprout-grow 1.6s cubic-bezier(.2, .8, .3, 1.2) both, sprout-sway 3s ease-in-out 1.6s infinite; }
+@keyframes sprout-grow { 0% { transform: scale(.15, .05); opacity: .4; } 40% { transform: scale(.4, .5); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .sprout, .sprout.germinate { animation: none; } }
 
 /* Comptes et finances */
 .transfer-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
@@ -621,3 +624,17 @@ td.cell-wrap { white-space: normal; min-width: 140px; }
   .hide-mobile { display: none; }
 }
 @media (max-width: 420px) { .pillars { grid-template-columns: 1fr; } }
+
+/* Page À propos et son aperçu sur l'accueil */
+.about-page { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; }
+.about-banner { width: 100%; height: auto; aspect-ratio: 16 / 5; object-fit: cover; border-radius: 32px; background: #A39E67; display: block; margin: 16px 0 8px; }
+.about-teaser {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; text-decoration: none; color: inherit;
+  padding: 16px; border: 1px solid var(--border-subtle); border-radius: 32px; background: var(--surface-panel);
+}
+.about-teaser img { width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 20px; background: #A39E67; display: block; }
+.about-teaser-text { display: flex; flex-direction: column; gap: 8px; }
+.about-teaser-text strong { font-size: 20px; font-weight: 500; }
+.about-teaser-cta { color: var(--action); font-weight: 500; }
+.about-teaser:hover .about-teaser-cta { text-decoration: underline; }
+@media (max-width: 800px) { .about-teaser { grid-template-columns: 1fr; } .about-banner { aspect-ratio: 16 / 7; border-radius: 24px; } }

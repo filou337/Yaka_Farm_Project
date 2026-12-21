@@ -1,17 +1,51 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, can, PROFILE_LABELS, type Member, type MemberCreated, type Profile } from '../api'
 import { useAuth } from '../authContext'
 
-/** Petite pousse qui ondule : remplace le point du badge « Actif ». */
-function Sprout() {
+/** Petite pousse qui ondule : remplace le point du badge « Actif ». Germe une fois si le compte vient d'être activé. */
+function Sprout({ germinate }: { germinate?: boolean }) {
   return (
-    <svg className="sprout" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <svg className={germinate ? 'sprout germinate' : 'sprout'} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <path d="M8 15V8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
       <path d="M8 9C8 6 6 4.5 2.5 4.5 2.5 7.5 4.5 9 8 9Z" fill="currentColor" />
       <path d="M8 7.5C8 4.5 10 2.5 13.5 2.5 13.5 5.8 11.5 7.5 8 7.5Z" fill="currentColor" opacity=".75" />
     </svg>
   )
+}
+
+/** Graine : compte « À activer » (la personne n'a pas encore choisi son mot de passe). */
+function Seed() {
+  return (
+    <svg className="seed" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <ellipse cx="8" cy="9" rx="3.6" ry="5" transform="rotate(-25 8 9)" fill="currentColor" />
+      <path d="M6.6 5.6C7.6 8 8.4 10 9.2 12.6" stroke="var(--surface-panel)" strokeWidth=".9" strokeLinecap="round" fill="none" opacity=".7" />
+    </svg>
+  )
+}
+
+const SEEDS_KEY = 'yf.seeds.' // + identifiant de l'admin : comptes « À activer » vus à la dernière visite
+
+function seedsKey(viewerId: string) {
+  return SEEDS_KEY + viewerId
+}
+
+/** Comptes passés de « À activer » à « Actif » depuis la dernière visite de cet écran, sur cet appareil. */
+function readGerminated(members: Member[], viewerId: string): Set<string> {
+  try {
+    const before = new Set<string>(JSON.parse(localStorage.getItem(seedsKey(viewerId)) ?? '[]'))
+    return new Set(members.filter((m) => m.active && before.has(m.user_id)).map((m) => m.user_id))
+  } catch {
+    return new Set() // stockage indisponible (navigation privée) : pas d'animation, rien de grave
+  }
+}
+
+function rememberSeeds(members: Member[], viewerId: string) {
+  try {
+    localStorage.setItem(seedsKey(viewerId), JSON.stringify(members.filter((m) => !m.active && !m.has_password).map((m) => m.user_id)))
+  } catch {
+    // idem
+  }
 }
 
 export function MembersPage() {
@@ -26,12 +60,25 @@ export function MembersPage() {
   const [erase, setErase] = useState<{ member: Member; typed: string } | null>(null)
   const [approveAs, setApproveAs] = useState<Record<string, Profile>>({})
 
+  const [germinated, setGerminated] = useState<Set<string>>(new Set())
+  const firstLoad = useRef(true)
   const canWrite = me ? can(me, 'ACCESS:WRITE:PROJECT') : false
   const profiles: Profile[] = me?.profile === 'PRINCIPAL_ADMIN' ? ['MEMBER', 'ACCOUNTANT', 'ADMIN'] : ['MEMBER', 'ACCOUNTANT']
 
   useEffect(() => {
-    api.members().then(setMembers).catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
-  }, [])
+    api
+      .members()
+      .then((list) => {
+        if (firstLoad.current && me) setGerminated(readGerminated(list, me.user_id)) // une seule fois par visite
+        firstLoad.current = false
+        setMembers(list)
+      })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Erreur de chargement.'))
+  }, [me])
+
+  useEffect(() => {
+    if (me && members.length) rememberSeeds(members, me.user_id)
+  }, [members, me])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -282,8 +329,8 @@ export function MembersPage() {
                   {anonymous(m) ? (
                     <span className="badge badge-neutral">Anonymisé</span>
                   ) : (
-                    <span className={`badge ${m.active ? 'badge-ok badge-sprout' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
-                      {m.active && <Sprout />}
+                    <span className={`badge ${m.active ? 'badge-ok badge-sprout' : m.has_password ? 'badge-error' : 'badge-warn badge-sprout'}`}>
+                      {m.active ? <Sprout germinate={germinated.has(m.user_id)} /> : !m.has_password && <Seed />}
                       {m.active ? 'Actif' : m.has_password ? 'Désactivé' : 'À activer'}
                     </span>
                   )}

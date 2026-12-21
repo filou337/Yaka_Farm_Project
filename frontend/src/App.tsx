@@ -1,7 +1,9 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { Layout } from './components/Layout'
 import { ForgotPage, PasswordPage, SignupPage } from './pages/AccountPages'
+import { AboutPage } from './pages/AboutPage'
 import { ActivatePage } from './pages/ActivatePage'
 import { CampaignsPage } from './pages/CampaignsPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -18,15 +20,34 @@ import { SettingsPage } from './pages/SettingsPage'
 import { StocksPage } from './pages/StocksPage'
 import { WelcomePage } from './pages/WelcomePage'
 
+/** Chaque nouvelle page s'ouvre en haut (le routeur garde sinon la position de défilement de la précédente). */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
+  return (
+    <>
+      <ScrollToTop />
+      <AppRoutes />
+    </>
+  )
+}
+
+function AppRoutes() {
   const { me, loading } = useAuth()
   if (loading) return <div className="splash" aria-busy="true">Chargement…</div>
 
-  // Pages légales publiques (exigées par Google Play), connecté ou non.
+  // Pages publiques, connecté ou non : légales (exigées par Google Play) et présentation de l'association.
   const legal = [
     <Route key="c" path="/confidentialite" element={<PrivacyPage />} />,
     <Route key="m" path="/mentions-legales" element={<LegalNoticePage />} />,
     <Route key="s" path="/suppression-compte" element={<AccountDeletionPage />} />,
+    <Route key="a" path="/a-propos" element={<AboutPage />} />,
   ]
 
   if (!me) {
