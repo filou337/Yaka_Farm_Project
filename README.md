@@ -2,7 +2,27 @@
 
 Application privée de gestion agricole pour suivre le **financement**, les **opérations** et les **stocks** des activités du projet Yaka Farm, sur ordinateur et téléphone, avec saisie hors ligne.
 
-> **Statut :** V1 en cours de développement (application fonctionnelle en local, mise en ligne à venir). Voir `YAYA FARM APP CHECK LIST.txt`.
+> **Statut :** V1 en ligne pour les premiers pilotes : **https://yaka-farm.onrender.com**. Voir `YAYA FARM APP CHECK LIST.txt`.
+
+## Accès en ligne
+
+| Page | Adresse |
+|---|---|
+| Accueil | https://yaka-farm.onrender.com |
+| Connexion | https://yaka-farm.onrender.com/connexion |
+| Demander un compte | https://yaka-farm.onrender.com/inscription |
+| Changer son mot de passe (connecté) | https://yaka-farm.onrender.com/mot-de-passe |
+| Confidentialité | https://yaka-farm.onrender.com/confidentialite |
+| État du serveur | https://yaka-farm.onrender.com/api/health |
+
+- **Hébergement gratuit :** Render (Francfort) pour l'appli, Neon PostgreSQL 18 (Francfort, SSL obligatoire) pour la base.
+  Déploiement automatique à chaque push sur `main`, migrations appliquées au démarrage.
+- **Réveil :** sur l'offre gratuite, le serveur s'endort après 15 min sans visite ; la première ouverture peut prendre ~1 min.
+- **Comptes :** chacun demande son compte sur `/inscription` ; un administrateur principal l'accepte depuis l'écran **Membres**
+  (profil Membre par défaut : ses seules données) et peut ensuite ouvrir d'autres droits.
+- **Administrateurs principaux** (Jordan et le développeur principal) : inscription avec le code `YAKA_ADMIN_CODE`
+  défini dans Render, à retirer de Render une fois les deux comptes créés. Détails dans [`DEPLOIEMENT_GRATUIT.md`](DEPLOIEMENT_GRATUIT.md).
+- **Installer sur le téléphone :** ouvrir l'adresse dans Chrome (Android) ou Safari (iPhone), puis « Ajouter à l'écran d'accueil ».
 
 ## Contenu du dépôt
 
@@ -62,7 +82,7 @@ Structure du code :
 ```
 backend/    API FastAPI + SQLAlchemy + Alembic (Python 3.13)
 frontend/   PWA React + TypeScript + Vite
-docker-compose.yml   PostgreSQL 17 local (port 5434)
+docker-compose.yml   PostgreSQL 17 local (port 5434) ; la base en ligne (Neon) est en PostgreSQL 18
 ```
 
 > **Mise en ligne gratuite (MVP) :** voir [`DEPLOIEMENT_GRATUIT.md`](DEPLOIEMENT_GRATUIT.md) (Render + Neon, sans PC allumé).
@@ -108,7 +128,9 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp && node e
 ### Ce qui fonctionne déjà
 
 - Création des comptes par un administrateur, puis activation par lien (valable 72 h, à usage unique)
-- Demande de compte en ligne (`/inscription`), acceptée ou refusée par l'administrateur ; profil Membre par défaut (ses seules données)
+- Demande de compte en ligne (`/inscription`), acceptée ou refusée par l'administrateur ; profil Membre par défaut (ses seules données) ;
+  demande sans réponse effacée au bout de 30 jours
+- Code administrateur (`YAKA_ADMIN_CODE`) : l'inscription avec ce code crée un administrateur principal
 - Changement de mot de passe par chaque membre (autres appareils déconnectés)
 - Connexion par session sécurisée (cookie HttpOnly, protection CSRF, verrouillage après 5 échecs)
 - Droits par profil : refus par défaut, refus explicite prioritaire, contrôle à chaque requête
