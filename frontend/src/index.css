@@ -424,7 +424,11 @@ body::before {
 .welcome-hero { padding: 0; max-width: 640px; }
 .eyebrow-caps { text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
 .landscape { position: relative; aspect-ratio: 416 / 378; border-radius: 48px; overflow: hidden; border: 1px solid var(--border-subtle); }
-.landscape svg { width: 100%; height: 100%; display: block; }
+.landscape img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 45% 50%; background: #A39E67; }
+.welcome-section { display: flex; flex-direction: column; gap: 12px; padding: 0 clamp(16px, 8vw, 120px) 48px; max-width: 1320px; width: 100%; margin: 0 auto; }
+.welcome-section h2 { max-width: 640px; }
+.welcome-section .features { padding: 12px 0 0; margin: 0; max-width: none; }
+.steps { list-style: none; }
 .landscape::after, .paper::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: url('./assets/grain-papier.png') repeat; background-size: 256px 256px; opacity: var(--grain-art);
@@ -433,7 +437,7 @@ body::before {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px;
   padding: 0 clamp(16px, 8vw, 120px) 48px; max-width: 1320px; width: 100%; margin: 0 auto;
 }
-.features div { border-top: 1px solid var(--border-subtle); padding-top: 16px; display: flex; flex-direction: column; gap: 4px; }
+.features > * { border-top: 1px solid var(--border-subtle); padding-top: 16px; display: flex; flex-direction: column; gap: 4px; }
 .features strong { font-weight: 500; font-size: 17px; }
 
 /* Connexion : panneau papier sable et formulaire crème, identiques en Jour et en Nuit */
