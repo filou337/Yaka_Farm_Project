@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { Layout } from './components/Layout'
-import { PasswordPage, SignupPage } from './pages/AccountPages'
+import { ForgotPage, PasswordPage, SignupPage } from './pages/AccountPages'
 import { ActivatePage } from './pages/ActivatePage'
 import { CampaignsPage } from './pages/CampaignsPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -36,6 +36,7 @@ export default function App() {
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/activation" element={<ActivatePage />} />
         <Route path="/inscription" element={<SignupPage />} />
+        <Route path="/mot-de-passe-oublie" element={<ForgotPage />} />
         {legal}
         <Route path="*" element={<Navigate to="/connexion" replace />} />
       </Routes>

@@ -1,19 +1,20 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import CSRF_COOKIE, SESSION_COOKIE, Context, current_context, require
 from app.api.schemas import (
-    ActivateIn, ApproveIn, GrantIO, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut, PasswordChangeIn, PermissionsIn,
+    ActivateIn, ApproveIn, ForgotIn, GrantIO, LoginIn, MeOut, MemberCreatedOut, MemberIn, MemberOut, PasswordChangeIn, PermissionsIn,
     PermissionsOut, RegisterIn,
 )
+from app.core import security
 from app.core.config import settings
 from app.db import get_db
 from app.models import Action, Membership, Module, Profile, Project
-from app.services import accounts, ratelimit
+from app.services import accounts, mail, ratelimit
 from app.services.permissions import effective_permissions
 
 router = APIRouter(prefix="/api")
@@ -83,6 +84,27 @@ def activate(body: ActivateIn, request: Request, db: Session = Depends(get_db)) 
     except accounts.AccountError as err:
         _fail(db, err)
     db.commit()
+
+
+FORGOT_SENT = {"message": "Si un compte actif correspond à cette adresse, un e-mail avec un lien vient d'être envoyé. Pensez à regarder dans les indésirables."}
+
+
+@router.post("/auth/forgot", status_code=202)
+def forgot_password(body: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)) -> dict:
+    _limit(db, request, "forgot")
+    if settings.env == "production" and not mail.configured():  # réglage global : ne révèle rien sur les comptes
+        db.commit()
+        return {"message": "L'envoi d'e-mails n'est pas encore configuré : demandez un nouveau lien à votre administrateur."}
+    token = accounts.request_password_reset(db, email=body.email)
+    db.commit()
+    if token:  # envoi après la réponse : même durée que l'adresse existe ou non
+        link = f"{settings.public_url.rstrip('/')}/activation#reset=1&token={token}"
+        background.add_task(mail.send, security.normalize_email(body.email), "Yaka Farm : nouveau mot de passe", (
+            "Bonjour,\n\nVous avez demandé à changer votre mot de passe Yaka Farm. Ouvrez ce lien pour en choisir un nouveau "
+            f"(valable {settings.reset_minutes} minutes, une seule fois) :\n\n{link}\n\n"
+            "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste valable.\n"
+        ))
+    return FORGOT_SENT
 
 
 SIGNUP_SENT = {"message": "Demande envoyée. Vous pourrez vous connecter dès que l'administrateur l'aura acceptée."}

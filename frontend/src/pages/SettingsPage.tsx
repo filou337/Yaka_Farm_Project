@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { renderSVG } from 'uqr'
 import { Link } from 'react-router-dom'
 import { api, ApiError, can, type Currency } from '../api'
 import { useAuth } from '../authContext'
@@ -24,6 +25,43 @@ function useAction(reload: () => Promise<void>) {
   return { error, busy, run }
 }
 
+function ShareCard() {
+  const url = `${window.location.origin}/inscription`
+  const qr = useMemo(() => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(url, { border: 2 }))}`, [url])
+  const [status, setStatus] = useState('')
+
+  async function share() {
+    if (navigator.share) return navigator.share({ title: 'Yaka Farm', text: 'Rejoins Yaka Farm :', url }).catch(() => undefined)
+    try {
+      await navigator.clipboard.writeText(url)
+      setStatus('Lien copié')
+    } catch {
+      setStatus('Copie impossible : sélectionnez le lien ci-dessus')
+    }
+  }
+
+  return (
+    <section className="card form">
+      <h2>Partager l’appli</h2>
+      <p className="muted small">Faites scanner ce QR code : il ouvre la page « Créer un compte ». Chaque demande est validée par un administrateur.</p>
+      <img src={qr} alt={`QR code vers ${url}`} width={200} height={200} className="share-qr" />
+      <p className="small">
+        <a href={url}>{url}</a>
+      </p>
+      <div className="actions start">
+        <button type="button" className="btn btn-secondary" onClick={() => void share()}>
+          Partager le lien
+        </button>
+        {status && (
+          <span className="muted small" role="status">
+            {status}
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function SettingsPage() {
   const { me } = useAuth()
   const refs = useReferentials()
@@ -35,6 +73,16 @@ export function SettingsPage() {
   const [location, setLocation] = useState('')
 
   if (!me) return null
+  if (!can(me, 'OPERATIONS:READ:SELF')) {
+    return (
+      <div className="stack">
+        <div className="page-head">
+          <h1>Paramètres</h1>
+        </div>
+        <ShareCard />
+      </div>
+    )
+  }
   const isPrincipal = me.profile === 'PRINCIPAL_ADMIN'
   const canFinance = can(me, 'FINANCE:WRITE:PROJECT')
   const canOps = can(me, 'OPERATIONS:WRITE:PROJECT')
@@ -69,6 +117,8 @@ export function SettingsPage() {
           {error || refs.error}
         </p>
       )}
+
+      <ShareCard />
 
       <section className="card form">
         <h2>Franc CFA du projet</h2>

@@ -54,7 +54,7 @@ export function LoginPage() {
           <div>
             <h2>Connexion</h2>
             <p className="muted small">
-              Pas encore de compte ? <Link to="/inscription">Demander un compte</Link>
+              Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
             </p>
           </div>
           <label className="field">
@@ -88,7 +88,9 @@ export function LoginPage() {
           <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>
             {busy ? 'Connexion…' : 'Se connecter'}
           </button>
-          <p className="muted small">Mot de passe oublié ? Demandez un nouveau lien à votre administrateur.</p>
+          <p className="small">
+            <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+          </p>
         </form>
       </div>
       <footer className="site-foot">

@@ -12,6 +12,7 @@ Application privée de gestion agricole pour suivre le **financement**, les **op
 | Connexion | https://yaka-farm.onrender.com/connexion |
 | Demander un compte | https://yaka-farm.onrender.com/inscription |
 | Changer son mot de passe (connecté) | https://yaka-farm.onrender.com/mot-de-passe |
+| Mot de passe oublié | https://yaka-farm.onrender.com/mot-de-passe-oublie |
 | Confidentialité | https://yaka-farm.onrender.com/confidentialite |
 | État du serveur | https://yaka-farm.onrender.com/api/health |
 
@@ -132,6 +133,8 @@ node e2e/offline-sync.mjs /tmp && node e2e/offline-edge-cases.mjs /tmp && node e
   demande sans réponse effacée au bout de 30 jours
 - Code administrateur (`YAKA_ADMIN_CODE`) : l'inscription avec ce code crée un administrateur principal
 - Changement de mot de passe par chaque membre (autres appareils déconnectés)
+- Mot de passe oublié : lien par e-mail (Brevo), valable 1 h, à usage unique
+- Partage de l'appli par QR code (Paramètres), vers la page « Créer un compte »
 - Connexion par session sécurisée (cookie HttpOnly, protection CSRF, verrouillage après 5 échecs)
 - Droits par profil : refus par défaut, refus explicite prioritaire, contrôle à chaque requête
 - Journal d'audit des actions sensibles

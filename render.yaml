@@ -12,5 +12,9 @@ services:
     envVars:
       - key: YAKA_DATABASE_URL
         sync: false   # adresse de la base Neon, saisie dans le tableau de bord Render (jamais dans GitHub)
+      - key: YAKA_BREVO_API_KEY
+        sync: false   # clé API Brevo : e-mails « mot de passe oublié »
+      - key: YAKA_MAIL_FROM
+        sync: false   # adresse d'expéditeur vérifiée dans Brevo
       - key: YAKA_ADMIN_CODE
         sync: false   # code secret qui crée un administrateur principal à l'inscription ; à retirer après usage

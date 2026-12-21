@@ -23,9 +23,14 @@ export function WelcomePage() {
             Suivez les apports, les dépenses, les récoltes et les stocks de Yaka Farm, sur ordinateur comme sur téléphone, où
             que vous soyez.
           </p>
-          <Link to="/connexion" className="btn btn-primary btn-lg">
-            Accéder à mon espace
-          </Link>
+          <div className="actions start">
+            <Link to="/connexion" className="btn btn-primary btn-lg">
+              Accéder à mon espace
+            </Link>
+            <Link to="/inscription" className="btn btn-secondary btn-lg">
+              Créer un compte
+            </Link>
+          </div>
         </section>
         <div className="landscape" aria-hidden="true">
           <svg viewBox="0 0 416 378" preserveAspectRatio="xMidYMid slice">

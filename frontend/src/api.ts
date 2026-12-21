@@ -349,6 +349,7 @@ export const api = {
   activate: (token: string, password: string) => request<void>('POST', '/auth/activate', { token, password }),
   register: (email: string, display_name: string, password: string, admin_code = '') =>
     request<{ message: string; admin?: boolean }>('POST', '/auth/register', { email, display_name, password, admin_code }),
+  forgot: (email: string) => request<{ message: string }>('POST', '/auth/forgot', { email }),
   changePassword: (current_password: string, new_password: string) =>
     request<void>('POST', '/auth/password', { current_password, new_password }),
   members: () => request<Member[]>('GET', '/members'),

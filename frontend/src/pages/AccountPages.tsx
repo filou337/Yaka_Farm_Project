@@ -32,6 +32,61 @@ function ErrorLine({ error }: { error: string }) {
   ) : null
 }
 
+export function ForgotPage() {
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState('')
+  const { error, busy, run } = useSubmit()
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void run(async () => setSent((await api.forgot(email)).message))
+  }
+
+  return (
+    <div className="auth">
+      <header className="welcome-top">
+        <Logo />
+        <div className="top-actions">
+          <ThemeToggle />
+          <Link to="/connexion" className="btn btn-ghost">
+            Se connecter
+          </Link>
+        </div>
+      </header>
+      <div className="auth-single">
+        {sent ? (
+          <div className="card form" role="status">
+            <h2>Vérifiez vos e-mails</h2>
+            <p className="muted">{sent}</p>
+            <Link to="/connexion" className="btn btn-primary">
+              Retour à la connexion
+            </Link>
+          </div>
+        ) : (
+          <form className="card form" onSubmit={submit}>
+            <div>
+              <h2>Mot de passe oublié</h2>
+              <p className="muted small">Indiquez l’adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+            </div>
+            <label className="field">
+              Adresse e-mail
+              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <ErrorLine error={error} />
+            <button type="submit" className="btn btn-primary" disabled={busy || !email}>
+              {busy ? 'Envoi…' : 'Recevoir le lien'}
+            </button>
+            <p className="muted small">Pas de message ? Regardez dans les indésirables, ou demandez un nouveau lien à votre administrateur.</p>
+          </form>
+        )}
+      </div>
+      <footer className="site-foot">
+        <LegalLinks />
+      </footer>
+    </div>
+  )
+}
+
 export function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', code: '' })
   const [sent, setSent] = useState<{ message: string; admin?: boolean } | null>(null)

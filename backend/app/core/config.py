@@ -18,7 +18,13 @@ class Settings(BaseSettings):
     offline_days: int = 7
     # Code secret (Render) : une inscription qui le donne crée un administrateur principal (le premier crée aussi le projet).
     # À retirer de Render une fois Jordan et le développeur inscrits. Vide ou moins de 12 caractères : désactivé.
-    admin_code: str = ""  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
+    admin_code: str = ""
+
+    # Mot de passe oublié : lien envoyé par e-mail (Brevo), valable reset_minutes.
+    public_url: str = "https://yaka-farm.onrender.com"  # adresse mise dans les liens des e-mails
+    brevo_api_key: str = ""
+    mail_from: str = ""  # expéditeur vérifié dans Brevo
+    reset_minutes: int = 60  # durée maximale d'usage hors ligne depuis la dernière vérification en ligne
 
     # Dossier de l'interface construite (frontend/dist) quand l'API la sert elle-même (Render). Vide : Caddy la sert.
     static_dir: str = ""

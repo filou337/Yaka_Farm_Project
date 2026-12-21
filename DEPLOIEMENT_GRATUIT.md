@@ -54,6 +54,18 @@ YAKA_DATABASE_URL="$(cat ~/.yaka-neon)" .venv/bin/python -m app.cli bootstrap --
 
 Jordan accepte ensuite les demandes d'inscription ou crée les autres membres depuis l'écran **Membres**.
 
+### E-mails « mot de passe oublié » (Brevo, gratuit)
+
+Sans cette étape, le lien « Mot de passe oublié ? » répond normalement mais **n'envoie rien** (un administrateur peut toujours donner un « Nouveau lien » depuis **Membres**).
+
+1. Créer un compte gratuit sur [brevo.com](https://www.brevo.com) (300 e-mails par jour).
+2. **Expéditeurs** : ajouter et vérifier l'adresse qui enverra les e-mails (par exemple une adresse Gmail dédiée au projet).
+3. **SMTP & API → Clés API** : créer une clé.
+4. Dans Render → **Environment** : `YAKA_BREVO_API_KEY` = la clé, `YAKA_MAIL_FROM` = l'adresse vérifiée.
+5. Tester : `/mot-de-passe-oublie` avec votre adresse. Le lien est valable 1 heure, une seule fois ; un e-mail au plus toutes les 5 minutes par compte.
+
+Sans nom de domaine à vous, les e-mails peuvent arriver dans les **indésirables** : prévenez les membres.
+
 ## 4. Garder l'appli éveillée (recommandé, gratuit)
 
 Sans visite pendant 15 min, Render met l'appli en veille. La page s'affiche quand même tout de suite (elle est gardée sur le téléphone), mais la connexion et les données attendent environ 1 min, le temps que le serveur redémarre.

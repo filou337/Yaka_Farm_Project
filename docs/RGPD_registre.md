@@ -8,7 +8,7 @@ Dernière mise à jour : 04/12/2026 (hébergement gratuit Render + Neon). Les ca
 |---|---|
 | Responsable | Yaka Farm, [À COMPLÉTER : adresse postale] |
 | Contact | [À COMPLÉTER : e-mail, ex. contact@yakafarm.fr] |
-| Sous-traitants | Render Services, Inc. (application) et Neon, LLC, filiale de Databricks, Inc. (base PostgreSQL) : sociétés américaines, serveurs et données à Francfort (Allemagne). Encadrement : Data Privacy Framework UE–États-Unis et clauses contractuelles types (DPA proposé par chaque hébergeur) |
+| Sous-traitants | Render Services, Inc. (application) et Neon, LLC, filiale de Databricks, Inc. (base PostgreSQL) : sociétés américaines, serveurs et données à Francfort (Allemagne). Encadrement : Data Privacy Framework UE–États-Unis et clauses contractuelles types (DPA proposé par chaque hébergeur). Brevo (Sendinblue SAS, France, UE) pour l'envoi des e-mails « mot de passe oublié » : adresse e-mail et lien de réinitialisation uniquement |
 
 ## Traitement 1 · Gestion du projet Yaka Farm
 

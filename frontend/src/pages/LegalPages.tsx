@@ -114,6 +114,10 @@ export function PrivacyPage() {
           Francfort (Allemagne), dans l’Union européenne. Un accès depuis les États-Unis par ces sociétés reste encadré par le
           Data Privacy Framework UE–États-Unis et par les clauses contractuelles types de la Commission européenne.
         </li>
+        <li>
+          Brevo (Sendinblue SAS, France), sous-traitant pour l’envoi des e-mails « mot de passe oublié » : il reçoit seulement votre
+          adresse e-mail et le lien de réinitialisation.
+        </li>
       </ul>
       <p>
         Des membres du projet vivent hors de l’Union européenne (notamment en Afrique) et consultent l’application depuis leur

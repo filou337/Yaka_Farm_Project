@@ -16,6 +16,10 @@ class ActivateIn(BaseModel):
     password: str = Field(max_length=200)
 
 
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=254)
+
+
 class RegisterIn(BaseModel):
     email: str = Field(max_length=254)
     display_name: str = Field(max_length=120)

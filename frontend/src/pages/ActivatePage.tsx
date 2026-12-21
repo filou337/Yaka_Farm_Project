@@ -7,7 +7,11 @@ const MIN_LENGTH = 10
 
 export function ActivatePage() {
   // Le jeton est dans le fragment (#token=…) : il n'est jamais envoyé dans les journaux du serveur web.
-  const token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? ''
+  // Lu une fois : le fragment est effacé de l'adresse après l'envoi.
+  const [{ token, reset }] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1))
+    return { token: params.get('token') ?? '', reset: params.get('reset') === '1' } // reset : lien « mot de passe oublié »
+  })
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -38,7 +42,7 @@ export function ActivatePage() {
       <div className="auth-single">
         {done ? (
           <div className="card form">
-            <h2>Compte activé</h2>
+            <h2>{reset ? 'Mot de passe changé' : 'Compte activé'}</h2>
             <p className="muted">Vous pouvez maintenant vous connecter avec votre adresse e-mail et ce mot de passe.</p>
             <Link to="/connexion" className="btn btn-primary">
               Se connecter
@@ -47,12 +51,12 @@ export function ActivatePage() {
         ) : !token ? (
           <div className="card form">
             <h2>Lien incomplet</h2>
-            <p className="muted">Ouvrez le lien d’activation complet transmis par votre administrateur.</p>
+            <p className="muted">Ouvrez le lien complet reçu par e-mail ou transmis par votre administrateur.</p>
           </div>
         ) : (
           <form className="card form" onSubmit={submit}>
             <div>
-              <h2>Activer mon compte</h2>
+              <h2>{reset ? 'Nouveau mot de passe' : 'Activer mon compte'}</h2>
               <p className="muted small">Choisissez un mot de passe d’au moins {MIN_LENGTH} caractères.</p>
             </div>
             <label className="field">
@@ -69,7 +73,7 @@ export function ActivatePage() {
               </p>
             )}
             <button type="submit" className="btn btn-primary" disabled={busy || password.length < MIN_LENGTH}>
-              {busy ? 'Activation…' : 'Activer'}
+              {busy ? 'Enregistrement…' : reset ? 'Enregistrer' : 'Activer'}
             </button>
           </form>
         )}

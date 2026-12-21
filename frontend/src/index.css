@@ -168,6 +168,7 @@ a { color: var(--action); }
 .btn-lg { min-height: 52px; padding: 0 28px; font-size: 17px; }
 
 /* Cartes et formulaires */
+.share-qr { background: #fff; border-radius: var(--r-md, 8px); padding: 8px; }
 .card { background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: var(--r-lg); padding: 24px; }
 .form { display: flex; flex-direction: column; gap: 16px; }
 .form-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: end; }

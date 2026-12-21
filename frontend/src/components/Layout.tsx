@@ -52,7 +52,7 @@ export function Layout() {
       show: can(me, 'FINANCE:READ:SELF'),
     },
     { to: '/membres', label: 'Membres', icon: '◎', show: can(me, 'ACCESS:READ:PROJECT') },
-    { to: '/parametres', label: 'Paramètres', icon: '⚙', show: can(me, 'OPERATIONS:READ:SELF') },
+    { to: '/parametres', label: 'Paramètres', icon: '⚙', show: true }, // au moins le partage de l'appli
   ].filter((l) => l.show)
 
   const waiting = sync.pending + sync.failed

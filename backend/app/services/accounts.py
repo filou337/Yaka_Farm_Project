@@ -79,10 +79,36 @@ def activate(db: Session, *, token: str, password: str) -> User:
         raise AccountError("invalid_token", "Lien d'activation invalide ou expiré. Demandez-en un nouveau à l'administrateur.")
     user.password_hash = security.hash_password(password)
     user.active = True
+    user.failed_logins = 0
+    user.locked_until = None
     user.activation_token_hash = None
     user.activation_expires_at = None
+    _revoke_sessions(db, user.id)  # réinitialisation : les appareils restés connectés sont coupés
     audit.record(db, "user.activated", actor_id=user.id, entity="user", entity_id=user.id)
     return user
+
+
+RESET_COOLDOWN = timedelta(minutes=5)
+
+
+def request_password_reset(db: Session, *, email: str) -> str | None:
+    """Mot de passe oublié : renvoie un jeton à envoyer par e-mail, ou None (compte absent, inactif, ou demande trop récente).
+
+    L'appelant répond toujours la même chose. Le compte reste actif et l'ancien mot de passe marche
+    jusqu'à l'utilisation du lien : un inconnu qui tape l'adresse ne bloque personne.
+    """
+    user = db.scalar(select(User).where(User.email == security.normalize_email(email)))
+    if user is None or not user.active or user.password_hash is None:
+        return None
+    now = _now()
+    ttl = timedelta(minutes=settings.reset_minutes)
+    if user.activation_expires_at and user.activation_expires_at - ttl > now - RESET_COOLDOWN:
+        return None  # pas plus d'un e-mail toutes les 5 minutes par compte
+    token = security.new_token()
+    user.activation_token_hash = security.token_hash(token)
+    user.activation_expires_at = now + ttl
+    audit.record(db, "password.reset_requested", actor_id=user.id, entity="user", entity_id=user.id)
+    return token
 
 
 @dataclass
@@ -315,6 +341,8 @@ def deactivate(db: Session, actor: Membership, user_id) -> Membership:
     """Coupe l'accès immédiatement : compte inactif et toutes ses sessions révoquées. Les données restent."""
     target = _target(db, actor, user_id)
     target.user.active = False
+    target.user.activation_token_hash = None  # un lien « mot de passe oublié » ne doit pas le réactiver
+    target.user.activation_expires_at = None
     target.acl_version += 1
     _revoke_sessions(db, target.user_id)
     audit.record(db, "member.deactivated", project_id=actor.project_id, actor_id=actor.user_id, entity="user", entity_id=target.user_id)
