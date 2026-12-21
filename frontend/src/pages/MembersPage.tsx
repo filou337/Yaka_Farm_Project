@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom'
 import { api, ApiError, can, PROFILE_LABELS, type Member, type MemberCreated, type Profile } from '../api'
 import { useAuth } from '../authContext'
 
+/** Petite pousse qui ondule : remplace le point du badge « Actif ». */
+function Sprout() {
+  return (
+    <svg className="sprout" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M8 15V8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <path d="M8 9C8 6 6 4.5 2.5 4.5 2.5 7.5 4.5 9 8 9Z" fill="currentColor" />
+      <path d="M8 7.5C8 4.5 10 2.5 13.5 2.5 13.5 5.8 11.5 7.5 8 7.5Z" fill="currentColor" opacity=".75" />
+    </svg>
+  )
+}
+
 export function MembersPage() {
   const { me } = useAuth()
   const [members, setMembers] = useState<Member[]>([])
@@ -271,7 +282,8 @@ export function MembersPage() {
                   {anonymous(m) ? (
                     <span className="badge badge-neutral">Anonymisé</span>
                   ) : (
-                    <span className={`badge ${m.active ? 'badge-ok' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
+                    <span className={`badge ${m.active ? 'badge-ok badge-sprout' : m.has_password ? 'badge-error' : 'badge-warn'}`}>
+                      {m.active && <Sprout />}
                       {m.active ? 'Actif' : m.has_password ? 'Désactivé' : 'À activer'}
                     </span>
                   )}

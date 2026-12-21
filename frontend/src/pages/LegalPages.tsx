@@ -18,9 +18,7 @@ function LegalLayout({ title, children }: { title: string; children: ReactNode }
   return (
     <div className="welcome">
       <header className="welcome-top welcome-bar">
-        <Link to="/" className="logo-link" aria-label="Accueil Yaka Farm">
-          <Logo />
-        </Link>
+        <Logo />
         <div className="top-actions">
           <ThemeToggle />
           <Link to="/" className="btn btn-ghost">

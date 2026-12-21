@@ -478,7 +478,13 @@ body::before {
 .legal-links a { color: var(--text-muted); }
 .legal-links a:hover { color: var(--text-main); }
 .site-foot { padding: 0 clamp(16px, 8vw, 120px) 24px; max-width: 1320px; width: 100%; margin: 0 auto; }
-.logo-link { text-decoration: none; }
+.logo-link { text-decoration: none; border-radius: var(--r-md, 8px); }
+
+/* Badge « Actif » des Membres : une pousse qui ondule au lieu du point */
+.badge-sprout::before { display: none; }
+.sprout { transform-origin: 50% 100%; animation: sprout-sway 3s ease-in-out infinite; }
+@keyframes sprout-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .sprout { animation: none; } }
 
 /* Comptes et finances */
 .transfer-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
